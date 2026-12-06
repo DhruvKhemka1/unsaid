@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unsaid"
+version = "0.1.0"
+description = "Find the context a message relies on but doesn't say, and the questions that recover it."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Dhruv Khemka" }]
+keywords = ["communication", "ambiguity", "clarification", "nlp", "accessibility", "llm"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Intended Audience :: End Users/Desktop",
+  "Topic :: Communications",
+  "Topic :: Text Processing :: Linguistic",
+]
+dependencies = []
+
+[project.optional-dependencies]
+llm = ["anthropic>=0.40"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+unsaid = "unsaid.cli:main"
+
+[tool.setuptools]
+packages = ["unsaid"]

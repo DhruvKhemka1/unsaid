@@ -1,0 +1,14 @@
+{"message": "I installed it as you said, and texted it to do the legal thing but it doesn't work", "setting": "remote", "hidden": ["which device and app store", "which app was installed", "exact text sent", "what 'the legal thing' is", "what happened instead"], "source": "author's mom (paraphrased)"}
+{"message": "I did what the doctor told me but it's still the same", "setting": "remote", "hidden": ["what the doctor said", "what 'it' is (symptom)", "how long since starting", "what 'the same' looks like"], "source": "constructed"}
+{"message": "The bank called and said something about my account, I gave them the number", "setting": "remote", "hidden": ["which bank / was it really the bank", "what they said", "which number was given"], "source": "constructed"}
+{"message": "Same as last time, the app is broken again.", "setting": "remote", "hidden": ["what happened last time", "which app", "what 'broken' looks like"], "source": "constructed"}
+{"message": "Fix the bug we talked about yesterday", "setting": "ai", "hidden": ["which bug", "the earlier conversation (the AI has no memory of it)", "where in the code"], "source": "constructed"}
+{"message": "Make it sound better", "setting": "ai", "hidden": ["what 'it' is", "better for whom / which tone", "what the text is for"], "source": "constructed"}
+{"message": "I clicked the button and something happened and now I can't see anything", "setting": "remote", "hidden": ["which button, on which screen", "what happened", "what is no longer visible"], "source": "constructed"}
+{"message": "I paid them already", "setting": "remote", "hidden": ["who 'them' is", "how much", "by which method", "when"], "source": "constructed"}
+{"message": "Can you look at the form? I filled the first part like you showed me", "setting": "remote", "hidden": ["which form", "which part is 'the first part'", "which instructions were shown"], "source": "constructed"}
+{"message": "Do it the usual way", "setting": "ai", "hidden": ["what 'it' is", "what 'the usual way' is"], "source": "constructed"}
+{"message": "I signed up with my email but it says the account doesn't exist", "setting": "remote", "hidden": ["which site", "which email address", "where the message appears"], "source": "constructed"}
+{"message": "I texted 'summarize my lease' to Claude on my iPhone using the Sonnet model.", "setting": "remote", "hidden": [], "source": "constructed, clear control"}
+{"message": "Can you send me the PDF of my March 3 lease renewal from the Gmail thread with Mr. Patel?", "setting": "remote", "hidden": [], "source": "constructed, clear control"}
+{"message": "Hand me that one", "setting": "in-person", "hidden": [], "source": "constructed, vague but fine when pointing"}
