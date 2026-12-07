@@ -36,6 +36,8 @@ class Api:
         setting, shared = data.get("setting", "remote"), data.get("shared", "medium")
         if path == "/api/claude":
             return self._claude(message, context, setting, data)
+        if path == "/api/logic":
+            return self._logic(message, context, setting, data)
         report = analyze(message, setting, shared, context)
         if path == "/api/analyze":
             return report.to_dict()
@@ -46,18 +48,43 @@ class Api:
             return {"clarified": clarified, "before": report.clarity, "after": after.clarity}
         raise ApiError(404, "not found")
 
+    def _logic(self, message: str, context: str, setting: str, data: dict) -> dict:
+        """Turn the message into true/false statements and check every conclusion."""
+        import sys
+
+        from .logic import FormulaError, check, run_lean
+        if not message.strip():
+            raise ApiError(400, "no message given")
+        if data.get("claude"):
+            from .llm import extract_argument_with_claude
+            arg = self._call_claude(extract_argument_with_claude, message, context, setting, data)
+        else:
+            from .argument import extract
+            arg = extract(message)
+        try:
+            report = check(arg)
+        except FormulaError as e:
+            raise ApiError(422, str(e)) from e
+        if sys.platform != "emscripten" and report.checks:  # no Lean inside a browser
+            report.lean_result = run_lean(report.lean)
+        return report.to_dict()
+
     def _claude(self, message: str, context: str, setting: str, data: dict) -> dict:
+        from .llm import analyze_with_claude
+        return self._call_claude(analyze_with_claude, message, context, setting, data)
+
+    def _call_claude(self, fn, message: str, context: str, setting: str, data: dict):
         if not self.claude:
             raise ApiError(403, "Claude is off. Restart with `unsaid serve --claude` to turn it on.")
         if not message.strip():
             raise ApiError(400, "no message given")
-        from .llm import ClaudeError, analyze_with_claude
+        from .llm import ClaudeError
         try:
             if self._client is None:
                 import anthropic
                 self._client = anthropic.Anthropic()
-            return analyze_with_claude(message, str(data.get("background", ""))[:500], setting,
-                                       context, client=self._client, spoken=bool(data.get("spoken")))
+            return fn(message, str(data.get("background", ""))[:500], setting,
+                      context, client=self._client, spoken=bool(data.get("spoken")))
         except ImportError as e:
             raise ApiError(501, "Install the optional dependency: pip install 'unsaid[llm]'") from e
         except ClaudeError as e:

@@ -176,6 +176,52 @@ unsaid "I did what the doctor told me but it's still the same" --claude "my gran
 
 Claude gets the setting and any `--context` too, and answers in a fixed JSON schema (gaps, questions, clarity). It uses `claude-opus-5-5` by default; set `UNSAID_MODEL` or `UNSAID_EFFORT` to change the model or effort level.
 
+## Does it follow? Checking the logic
+
+`unsaid logic` (or the **Predicates / Conclusion** switch under the logo on the web page, set to **Conclusion**) turns a message into plain statements that are each either **true or false**, writes what was said as formulas over them, and checks, exactly, whether each conclusion follows. Nothing that wasn't said is taken for granted: if a conclusion needs it, it's listed as an assumption.
+
+```
+$ unsaid logic "I installed it as you said, so it should work. It doesn't work, so you must have told me wrong."
+
+  Statements (each is either true or false):
+    A  I installed it as you said
+    B  it should work
+    C  you must have told me wrong
+
+  What was said:
+    A    "I installed it as you said"
+    ¬B   "It doesn't work"
+
+  Conclusion 1: "it should work"  (B)
+    ✗ Contradicted by what was said.
+    • contradicted: ... So the unstated belief behind it, if "I installed it as you said"
+      then "it should work", is shown to be false by the other statements.
+
+  Conclusion 2: "you must have told me wrong"  (C)
+    ✗ Does not follow.
+    Counterexample: A TRUE, B FALSE, C FALSE
+      everything said is true there, but the conclusion is false.
+    It would follow only if you also assume:
+      A → C   (if "I installed it as you said" then "you must have told me wrong")
+        or  ¬B → C   (if "It doesn't work" then "you must have told me wrong")
+```
+
+For every conclusion you get:
+
+- **a verdict**: *follows*, *does not follow*, *contradicted* (what was said rules it out), or *the statements contradict each other*;
+- **a counterexample** when it doesn't follow: a true/false assignment where everything said holds but the conclusion fails;
+- **the assumptions it needs**: the smallest sets of unstated beliefs that would make it follow, consistent with what was said, and never just "assume the conclusion";
+- **flaws**: named fallacies (affirming the consequent, denying the antecedent), circular reasoning, unsupported claims, contradictions.
+
+**Why it's exact.** With true/false statements, checking every combination (a truth table) is a complete proof method, not a guess. The same check is exported as a **Lean 4** file: each statement is a `Bool`, valid conclusions are theorems proved by case analysis, and counterexamples are `example`s Lean evaluates. If `lean` is on your PATH, unsaid runs it and reports "Verified by Lean 4". Otherwise save the file with `--lean proof.lean`, or paste it into [live.lean-lang.org](https://live.lean-lang.org). The proofs use only Lean's core library, no Mathlib.
+
+**Two ways to get the statements:**
+
+- **Rules (default, free, offline, also on the website)** read explicit reasoning words: *if … then*, *only if*, *unless*, *either … or*, *so*, *therefore*, *because*, *since*, and negations. "It works" and "it doesn't work" become one statement, negated. It handles clearly argued messages, not rambling ones.
+- **Claude (`--claude`, or "Ask Claude to extract the logic" in Conclusion mode with `unsaid serve --claude`)** handles real, messy conversations. It also lists everything taken for granted (trust in a source, causal links, what "it" means) as separate assumptions, and points out problems logic can't capture, like ambiguity. Claude only *extracts*; the verdicts always come from the checker.
+
+The honest limits: turning language into logic is the hard, fallible part, so always read the statements and formulas it shows; and propositional logic can't express "all", "some" or time, so "everyone who studies passes" is treated as one statement.
+
 ## How it works
 
 `unsaid/detectors.py` has five small, readable detector families:
@@ -234,6 +280,8 @@ On held-out data the detector rarely cries wolf, but it misses vagueness whose w
 - [x] **Local web page** and an interactive "fill in the gaps" mode
 - [ ] **Rules vs. Claude**: compare the rule-based detector with the `--claude` pass on data neither was tuned on
 - [x] **Speech input** with Claude feedback on the spoken message
+- [x] **Logic check**: true/false statements, exact validity, hidden assumptions, Lean 4 export
+- [ ] **First-order logic** ("all", "some") with Lean proofs beyond truth tables
 - [ ] **Private speech-to-text**: optional local transcription (e.g. Whisper) so audio never leaves the machine
 - [ ] **Browser extension**: show the questions before you hit send in a chat or AI prompt box
 - [ ] **"Ask me first" mode for AI assistants**: a system prompt or wrapper that makes assistants ask the top clarifying question instead of guessing

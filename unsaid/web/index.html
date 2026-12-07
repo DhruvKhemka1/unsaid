@@ -47,9 +47,9 @@
   .brand svg { width: 34px; height: 34px; }
   .wordmark { font: 600 24px/1 var(--serif); letter-spacing: -.01em; }
   nav { display: flex; gap: 22px; font-size: 15px; color: var(--ink-2); }
-  nav a { text-decoration: none; }
+  nav a { text-decoration: none; white-space: nowrap; }
   nav a:hover { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); }
-  @media (max-width: 640px) { nav .hide-sm { display: none; } }
+  @media (max-width: 640px) { nav .hide-sm { display: none; } nav { gap: 16px; } }
 
   /* logo colors follow the theme */
   .mark .bubble { fill: var(--ink); } .mark .brackets { stroke: var(--paper); } .mark .dots { fill: var(--accent); }
@@ -128,6 +128,55 @@
   .err { color: var(--bad); }
   .stale { opacity: .5; }
   .loading { color: var(--muted); margin: 0; }
+  header .wrap { align-items: flex-start; }
+  .brandcol { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  .modeswitch { display: inline-flex; align-items: center; gap: 10px; font: 500 14px var(--sans); color: var(--muted);
+                user-select: none; }
+  .modeswitch .lbl { cursor: pointer; transition: color .15s; }
+  .modeswitch .lbl.on { color: var(--ink); font-weight: 600; }
+  .switch { position: relative; width: 46px; height: 26px; border-radius: 999px; border: 0; padding: 0; cursor: pointer;
+            background: var(--line); transition: background .2s; flex: none; }
+  .switch[aria-checked="true"] { background: var(--accent); }
+  .switch .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+                  background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+  .switch[aria-checked="true"] .knob { transform: translateX(20px); }
+  @media (prefers-reduced-motion: reduce) { .switch, .switch .knob { transition: none; } }
+  nav { padding-top: 6px; }
+  body.logic .clarity-only { display: none; }
+  .atoms { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .atom { display: flex; gap: 10px; align-items: baseline; border: 1px solid var(--line); border-radius: 10px;
+          padding: 8px 12px; background: var(--paper); font-size: 15px; }
+  .atom b, .tf b { font: 600 13px var(--mono); }
+  .atom b { color: var(--accent); }
+  code.f { font: 500 14px var(--mono); background: var(--paper); border: 1px solid var(--line); border-radius: 6px;
+           padding: 1px 7px; white-space: nowrap; }
+  ul.said { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  ul.said li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  ul.said .q { color: var(--ink-2); font: italic 16px var(--serif); }
+  ul.said .why { color: var(--muted); font-size: 13px; flex-basis: 100%; padding-left: 4px; }
+  .concl { border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 12px; padding: 14px 16px;
+           margin-top: 12px; background: var(--paper); }
+  .concl.v-follows { border-left-color: var(--good); }
+  .concl.v-not, .concl.v-contra { border-left-color: var(--bad); }
+  .concl.v-premises { border-left-color: var(--ok); }
+  .concl .head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font: 19px/1.4 var(--serif); }
+  .pill { font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: .06em; border-radius: 999px; padding: 3px 10px; }
+  .v-follows .pill { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
+  .v-not .pill, .v-contra .pill { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+  .v-premises .pill { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+  .concl h4 { margin: 14px 0 6px; font: 600 13px var(--sans); color: var(--ink-2); }
+  .world { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tf { display: inline-flex; gap: 6px; align-items: baseline; border-radius: 8px; padding: 3px 9px; font-size: 14px; }
+  .tf.t { background: color-mix(in srgb, var(--good) 15%, transparent); }
+  .tf.f { background: color-mix(in srgb, var(--bad) 15%, transparent); }
+  .tf .v { font: 600 11px var(--sans); letter-spacing: .05em; }
+  .tf.t .v { color: var(--good); } .tf.f .v { color: var(--bad); }
+  ul.flaws { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; color: var(--ink-2); }
+  ul.flaws b { color: var(--ink); }
+  .alt { color: var(--muted); font-size: 13px; margin: 6px 0 2px; }
+  details.lean { margin-top: 18px; }
+  details.lean pre { margin-top: 10px; max-height: 360px; overflow: auto; white-space: pre; }
+  .lean-ok { color: var(--good); } .lean-bad { color: var(--bad); }
   .back-reference { color: var(--back-reference); } .unresolved-reference { color: var(--unresolved-reference); }
   .vague-object { color: var(--vague-object); } .hidden-details { color: var(--hidden-details); }
   .fuzzy { color: var(--fuzzy); }
@@ -167,7 +216,15 @@
 <body>
 <header>
   <div class="wrap">
+    <div class="brandcol">
     <a class="brand" href="#top" aria-label="unsaid home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path class="bubble" d="M14 8H50A10 10 0 0 1 60 18V40A10 10 0 0 1 50 50H29L17 59V50H14A10 10 0 0 1 4 40V18A10 10 0 0 1 14 8Z"/><path class="brackets" d="M21 18H16V40H21M43 18H48V40H43" fill="none" stroke-width="4" stroke-linejoin="round"/><g class="dots"><circle cx="25.5" cy="29" r="2.8"/><circle cx="32" cy="29" r="2.8"/><circle cx="38.5" cy="29" r="2.8"/></g></svg><span class="wordmark">unsaid</span></a>
+      <div class="modeswitch">
+        <span class="lbl on" data-mode="clarity" id="lblPredicates">Predicates</span>
+        <button class="switch" id="modeSwitch" role="switch" aria-checked="false"
+                aria-label="Check whether the conclusion follows"><span class="knob"></span></button>
+        <span class="lbl" data-mode="logic" id="lblConclusion">Conclusion</span>
+      </div>
+    </div>
     <nav>
       <a href="#try">Try it</a>
       <a class="hide-sm" href="#how">How it works</a>
@@ -181,7 +238,7 @@
   <div class="wrap hero" id="try">
     <span class="eyebrow">Say it so they can help</span>
     <h1>Hear what your message <em>leaves out</em>.</h1>
-    <p class="sub">Type or speak a message. unsaid marks the words that lean on context only you have, and suggests the questions that would fill it in.</p>
+    <p class="sub" id="sub">Type or speak a message. unsaid marks the words that lean on context only you have, and suggests the questions that would fill it in.</p>
 
     <div class="tool">
       <textarea id="msg" aria-label="Message" placeholder="Type, paste, or press Speak and say it, e.g. “I installed it as you said but it doesn't work”"></textarea>
@@ -190,7 +247,7 @@
         <button class="btn" id="askClaude" hidden>Ask Claude</button>
         <span class="status" id="status" role="status"></span>
       </div>
-      <div class="controls">
+      <div class="controls clarity-only">
         <div><span class="label">Listener is</span>
           <span class="seg" data-name="setting">
             <button data-v="remote" aria-pressed="true">on the phone</button>
@@ -238,6 +295,9 @@
       <div class="kind hidden-details"><h4>Hidden details</h4><p class="eg">“installed”, “paid”, “texted”</p><p>Reports an action but skips how, where and which.</p></div>
       <div class="kind fuzzy"><h4>Fuzzy</h4><p class="eg">“doesn't work”, “later”</p><p>A judgement where an observation would help.</p></div>
     </div>
+
+    <h2 style="margin-top:64px">Does the conclusion actually follow?</h2>
+    <p class="lead">Flip the switch under the logo to <b>Conclusion</b> and unsaid turns the message into statements that are each true or false, then checks every combination. You see whether each conclusion is proved, a counterexample when it isn't, the unstated assumptions it would need, and named flaws like affirming the consequent. Each check is also written out as a Lean 4 proof you can verify yourself.</p>
 
     <h2 style="margin-top:64px">Vagueness isn't always a bug</h2>
     <p class="lead">“Hand me that one” is perfectly clear when you're pointing. So every gap is weighed by who's listening and how much they already know.</p>
@@ -287,8 +347,15 @@ unsaid serve --claude --open</pre>
 
 <script>
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
-const PY_FILES = ["__init__.py", "detectors.py", "analyze.py", "api.py"];
-const EXAMPLES = [
+const PY_FILES = ["__init__.py", "detectors.py", "analyze.py", "api.py", "logic.py", "argument.py"];
+const LOGIC_EXAMPLES = [
+  "I installed it as you said, so it should work. It doesn't work, so you must have told me wrong.",
+  "If it rains, the street is wet. The street is wet, so it rained.",
+  "If the app is installed, it works. It doesn't work, so the app isn't installed.",
+  "The meeting is at 3pm because Priya said so.",
+  "If you study, you pass. You didn't study, therefore you won't pass.",
+];
+const CLARITY_EXAMPLES = [
   "I installed it as you said, and texted it to do the legal thing but it doesn't work",
   "Same as last time, the app is broken again.",
   "Fix the bug we talked about yesterday",
@@ -303,7 +370,14 @@ const LABEL = {
   "fuzzy": "judgement, not observation",
 };
 const $ = (id) => document.getElementById(id);
-const state = { setting: "remote", shared: "medium", spoken: false, claude: false, claudeFor: null };
+const state = { mode: "clarity", setting: "remote", shared: "medium", spoken: false, claude: false, claudeFor: null };
+const examples = () => state.mode === "logic" ? LOGIC_EXAMPLES : CLARITY_EXAMPLES;
+const VERDICT = {
+  "follows": ["v-follows", "Follows"],
+  "does not follow": ["v-not", "Doesn't follow"],
+  "contradicted": ["v-contra", "Contradicted"],
+  "premises contradict": ["v-premises", "Contradictory statements"],
+};
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -437,7 +511,12 @@ let timer;
 function schedule() {
   clearTimeout(timer);
   timer = setTimeout(async () => {
-    try { await engineReady; render(await engine.call("/api/analyze", payload())); }
+    try {
+      await engineReady;
+      if (!$("msg").value.trim()) { $("result").innerHTML = ""; return; }
+      if (state.mode === "logic") renderLogic(await engine.call("/api/logic", payload()), $("result"));
+      else render(await engine.call("/api/analyze", payload()));
+    }
     catch (e) { if (engine) $("result").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   }, 160);
 }
@@ -445,16 +524,115 @@ function schedule() {
 document.querySelectorAll(".seg").forEach((seg) => seg.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-  state[seg.dataset.name] = b.dataset.v; schedule();
+  state[seg.dataset.name] = b.dataset.v;
+  schedule();
 }));
+
+const SUB = {
+  clarity: "Type or speak a message. unsaid marks the words that lean on context only you have, and suggests the questions that would fill it in.",
+  logic: "Type or speak an argument. unsaid splits it into true/false statements, checks whether each conclusion really follows, and lists what you'd have to assume.",
+};
+
+function switchMode(mode) {
+  if (mode === state.mode) return;
+  state.mode = mode;
+  $("modeSwitch").setAttribute("aria-checked", mode === "logic");
+  $("lblPredicates").classList.toggle("on", mode !== "logic");
+  $("lblConclusion").classList.toggle("on", mode === "logic");
+  setMode(mode);
+  schedule();
+}
+$("modeSwitch").addEventListener("click", () => switchMode(state.mode === "logic" ? "clarity" : "logic"));
+document.querySelectorAll(".modeswitch .lbl").forEach((l) => l.addEventListener("click", () => switchMode(l.dataset.mode)));
+
+function setMode(mode) {
+  $("sub").textContent = SUB[mode];
+  const before = mode === "logic" ? CLARITY_EXAMPLES : LOGIC_EXAMPLES;
+  document.body.classList.toggle("logic", mode === "logic");
+  if (!$("msg").value.trim() || before.includes($("msg").value)) $("msg").value = examples()[0];
+  showExamples();
+  $("askClaude").textContent = mode === "logic" ? "Ask Claude to extract the logic" : "Ask Claude";
+  $("claude").innerHTML = "";
+}
+
+function showExamples() {
+  $("examples").innerHTML = examples().map((e, i) => `<button class="chip" data-i="${i}">${esc(e.length > 40 ? e.slice(0, 38) + "…" : e)}</button>`).join("");
+}
 $("msg").addEventListener("input", () => { if (!$("msg").value.trim()) state.spoken = false; markStale(); schedule(); });
 $("ctx").addEventListener("input", () => { markStale(); schedule(); });
-$("examples").innerHTML = EXAMPLES.map((e, i) => `<button class="chip" data-i="${i}">${esc(e.length > 40 ? e.slice(0, 38) + "…" : e)}</button>`).join("");
+showExamples();
 $("examples").addEventListener("click", (e) => {
   const b = e.target.closest(".chip"); if (!b) return;
-  $("msg").value = EXAMPLES[b.dataset.i]; state.spoken = false; markStale(); schedule();
+  $("msg").value = examples()[b.dataset.i]; state.spoken = false; markStale(); schedule();
 });
-$("msg").value = EXAMPLES[0]; schedule();
+$("msg").value = examples()[0]; schedule();
+
+// ---- logic mode ----
+function tf(id, text, value) {
+  return `<span class="tf ${value ? "t" : "f"}"><b>${esc(id)}</b>${text ? esc(text) : ""} <span class="v">${value ? "TRUE" : "FALSE"}</span></span>`;
+}
+
+function assumptionHtml(s, atoms) {
+  const lit = s.formula.match(/^(¬?)([A-Z][A-Z0-9_]*)$/);
+  if (lit) return tf(lit[2], atoms[lit[2]] + " ", !lit[1]);
+  return `<code class="f">${esc(s.formula)}</code> <span class="q">${esc(s.text)}</span>`;
+}
+
+function renderLogic(r, el, label = "") {
+  const atoms = Object.fromEntries(r.atoms.map((a) => [a.id, a.text]));
+  let h = label ? `<h3>${esc(label)}</h3>` : "";
+  h += `<h3>True / false statements</h3><div class="atoms">` +
+    r.atoms.map((a) => `<div class="atom"><b>${esc(a.id)}</b><span>${esc(a.text)}</span></div>`).join("") + `</div>`;
+  if (r.premises.length) {
+    h += `<h3>What was said</h3><ul class="said">` + r.premises.map((p) =>
+      `<li><code class="f">${esc(p.formula)}</code><span class="q">“${esc(p.text)}”</span></li>`).join("") + `</ul>`;
+  }
+  if (r.candidates.length) {
+    h += `<h3>Taken for granted (never said)</h3><ul class="said">` + r.candidates.map((c) =>
+      `<li>${assumptionHtml(c, atoms)}</li>`).join("") + `</ul>`;
+  }
+  r.checks.forEach((c, i) => {
+    const [cls, word] = VERDICT[c.verdict];
+    h += `<div class="concl ${cls}"><div class="head"><span class="pill">${word}</span>
+      <span>“${esc(c.conclusion.text)}”</span><code class="f">${esc(c.conclusion.formula)}</code></div>`;
+    if (c.verdict === "follows") {
+      const used = c.relies_on.map((j) => r.premises[j]).filter(Boolean);
+      h += `<p class="fine" style="margin-top:8px">${used.length ? "Proved from: " + used.map((p) => `<code class="f">${esc(p.formula)}</code>`).join(" ") + ". " : ""}Nothing unstated is needed.</p>`;
+    }
+    if (c.counterexample) {
+      h += `<h4>A world where everything said is true, but this is false:</h4><div class="world">` +
+        Object.entries(c.counterexample).map(([a, v]) => tf(a, "", v)).join("") + `</div>`;
+    }
+    if (c.flaws.length) {
+      h += `<h4>Flaws</h4><ul class="flaws">` + c.flaws.map((f) => `<li><b>${esc(f.type)}:</b> ${esc(f.message)}</li>`).join("") + `</ul>`;
+    }
+    if (c.assumption_sets.length) {
+      h += `<h4>It only follows if you also assume:</h4>` + c.assumption_sets.map((g, k) =>
+        (k ? `<div class="alt">or instead</div>` : "") + `<ul class="said">` + g.map((s) => `<li>${assumptionHtml(s, atoms)}</li>`).join("") + `</ul>`).join("");
+    }
+    h += `</div>`;
+  });
+  if (r.flaws.length) {
+    h += `<h3>Overall</h3><ul class="flaws">` + r.flaws.map((f) => `<li><b>${esc(f.type)}:</b> ${esc(f.message)}</li>`).join("") + `</ul>`;
+  }
+  if (r.informal_flaws && r.informal_flaws.length) {
+    h += `<h3>Other problems (Claude's judgement, not proven)</h3><ul class="flaws">` +
+      r.informal_flaws.map((f) => `<li><b>“${esc(f.quote)}”:</b> ${esc(f.problem)}</li>`).join("") + `</ul>`;
+  }
+  if (r.checks.length) {
+    const lr = r.lean_result;
+    const status = lr == null
+      ? (engine && engine.name === "browser"
+          ? "Checked exactly in your browser by trying every true/false combination. Paste this into Lean 4 (live.lean-lang.org) to verify it independently."
+          : "Lean isn't installed on this machine; checked exactly by trying every true/false combination. Run this file with Lean 4 to verify it independently.")
+      : lr.ok ? `<span class="lean-ok">Verified by Lean 4 ✓</span>` : `<span class="lean-bad">Lean 4 rejected this proof:</span> ${esc(lr.output)}`;
+    h += `<details class="lean"><summary>Lean 4 proof</summary><p class="fine">${status}</p>
+      <div class="row"><button class="btn" data-copy>Copy</button></div><pre>${esc(r.lean)}</pre></details>`;
+  }
+  el.innerHTML = h;
+  const copy = el.querySelector("[data-copy]");
+  if (copy) copy.onclick = () => navigator.clipboard.writeText(r.lean).then(() => { copy.textContent = "Copied"; });
+}
 
 // ---- Claude (local server only) ----
 function markStale() {
@@ -471,6 +649,18 @@ async function askClaude() {
   state.claudeFor = message;
   $("askClaude").disabled = true;
   $("claude").classList.remove("stale");
+  if (state.mode === "logic") {
+    $("claude").innerHTML = `<h3>Claude's extraction</h3><p class="loading">Turning the conversation into true/false statements…</p>`;
+    try {
+      const r = await engine.call("/api/logic", payload({ spoken: state.spoken, claude: true }));
+      if (state.claudeFor === message) renderLogic(r, $("claude"), "Extracted by Claude, checked by the logic engine");
+    } catch (e) {
+      $("claude").innerHTML = `<h3>Claude's extraction</h3><p class="err">${esc(e.message)}</p>`;
+    } finally {
+      $("askClaude").disabled = false;
+    }
+    return;
+  }
   $("claude").innerHTML = `<h3>Claude's feedback</h3><p class="loading">Thinking about what's unsaid…</p>`;
   try {
     const c = await engine.call("/api/claude", payload({ spoken: state.spoken }));
@@ -516,7 +706,7 @@ if (!Recognition) {
     rec.interimResults = true;
     rec.lang = navigator.language || "en-US";
     base = $("msg").value.trim();
-    if (EXAMPLES.includes(base)) base = "";  // speaking replaces a sample, but adds to your own text
+    if (examples().includes(base)) base = "";  // speaking replaces a sample, but adds to your own text
     finalText = "";
     rec.onresult = (e) => {
       let interim = "";

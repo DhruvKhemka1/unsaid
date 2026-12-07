@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # Only what the in-browser engine imports: no server, CLI or Claude code.
-PY_FILES = ["__init__.py", "detectors.py", "analyze.py", "api.py"]
+PY_FILES = ["__init__.py", "detectors.py", "analyze.py", "api.py", "logic.py", "argument.py"]
 
 
 def build(out: Path) -> Path:

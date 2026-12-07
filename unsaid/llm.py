@@ -120,3 +120,115 @@ def analyze_with_claude(message: str, background: str = "", setting: str = "remo
         return json.loads(text)
     except json.JSONDecodeError as e:
         raise ClaudeError(f"Claude returned something that isn't JSON: {text[:200]!r}") from e
+
+
+# ---------------------------------------------------------------------------
+# Logic extraction: turn a conversation into true/false statements
+# ---------------------------------------------------------------------------
+LOGIC_SYSTEM = """You turn a message or conversation into propositional logic, so that a
+separate checker can test, exactly, whether its conclusions follow.
+
+1. atoms: short, plain, self-contained statements that are definitely either
+   true or false, e.g. "the app is installed on Mom's phone". Give each an id:
+   A, B, C, ... Never put a negation inside an atom: write the positive
+   statement and use ~ in formulas. Reuse one atom for the same statement
+   even if it is worded differently. At most 12 atoms.
+2. premises: only what the speakers actually say or clearly assert, each with
+   a formula over atom ids and the speaker's own words.
+3. assumptions: everything the reasoning silently relies on that nobody said:
+   background beliefs, context taken for granted, trust in a source, causal
+   links ("installing it as told makes it work"), what words like "it" or
+   "the usual" refer to. Take nothing for granted: anything a conclusion
+   needs that was not said goes here, never in premises, even if it is
+   probably true. Each has a formula, a plain sentence, and why it matters.
+4. conclusions: what a speaker concludes, claims, or asks the listener to
+   accept, explicit ("so", "therefore", "must") or implicit.
+5. informal_flaws: problems propositional logic cannot capture: ambiguity,
+   vague words, equivocation, appeals to authority, unclear references.
+   Quote the words and say what is wrong.
+
+Formula syntax: atom ids (A, B, C1), ~ not, & and, | or, -> if-then,
+<-> if-and-only-if, parentheses. Example: "A & ~B -> C".
+
+Do not judge whether the conclusions follow: the checker does that."""
+
+_STATEMENT = {
+    "type": "object",
+    "properties": {"formula": {"type": "string"}, "text": {"type": "string"}},
+    "required": ["formula", "text"],
+    "additionalProperties": False,
+}
+LOGIC_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "atoms": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"id": {"type": "string"}, "text": {"type": "string"}},
+            "required": ["id", "text"], "additionalProperties": False}},
+        "premises": {"type": "array", "items": _STATEMENT},
+        "assumptions": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"formula": {"type": "string"}, "text": {"type": "string"},
+                           "why": {"type": "string"}},
+            "required": ["formula", "text", "why"], "additionalProperties": False}},
+        "conclusions": {"type": "array", "items": _STATEMENT},
+        "informal_flaws": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"quote": {"type": "string"}, "problem": {"type": "string"}},
+            "required": ["quote", "problem"], "additionalProperties": False}},
+    },
+    "required": ["atoms", "premises", "assumptions", "conclusions", "informal_flaws"],
+    "additionalProperties": False,
+}
+
+
+def argument_from_dict(data: dict, source: str = "claude"):
+    """Build a checkable Argument from Claude's (or any) JSON extraction."""
+    from .logic import Argument, FormulaError, Statement, parse
+
+    try:
+        atoms = {a["id"].strip(): a["text"].strip() for a in data.get("atoms", [])}
+        premises = [Statement(parse(p["formula"]), p["text"], "stated") for p in data.get("premises", [])]
+        conclusions = [Statement(parse(c["formula"]), c["text"], "conclusion")
+                       for c in data.get("conclusions", [])]
+        candidates = [Statement(parse(a["formula"]), a["text"], "assumed", "context")
+                      for a in data.get("assumptions", [])]
+        arg = Argument(atoms, premises, conclusions, candidates,
+                       list(data.get("informal_flaws", [])), source=source)
+        arg.validate()
+    except (FormulaError, KeyError, TypeError, AttributeError) as e:
+        raise ClaudeError(f"Claude's logic extraction couldn't be read: {e}") from e
+    return arg
+
+
+def extract_argument_with_claude(message: str, background: str = "", setting: str = "remote",
+                                 context: str = "", model: str = DEFAULT_MODEL,
+                                 effort: str = DEFAULT_EFFORT, client=None, spoken: bool = False):
+    """Ask Claude to turn ``message`` into atoms, premises, assumptions and conclusions."""
+    if client is None:
+        try:
+            import anthropic
+        except ImportError as e:  # pragma: no cover
+            raise ClaudeError("Install the optional dependency: pip install 'unsaid[llm]'") from e
+        client = anthropic.Anthropic()
+
+    resp = client.beta.messages.create(
+        model=model,
+        max_tokens=16000,
+        system=LOGIC_SYSTEM,
+        output_config={"effort": effort,
+                       "format": {"type": "json_schema", "schema": LOGIC_SCHEMA}},
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        messages=[{"role": "user", "content": build_prompt(message, background, setting, context, spoken)}],
+    )
+    if resp.stop_reason == "refusal":
+        raise ClaudeError("Claude declined to analyze this message.")
+    if resp.stop_reason == "max_tokens":
+        raise ClaudeError("Claude's answer was cut off before it finished.")
+    text = next((b.text for b in resp.content if b.type == "text"), "")
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ClaudeError(f"Claude returned something that isn't JSON: {text[:200]!r}") from e
+    return argument_from_dict(data)

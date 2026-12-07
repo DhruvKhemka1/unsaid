@@ -105,7 +105,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="unsaid",
         description="Find the context a message relies on but doesn't say. "
-                    "Run `unsaid serve` for a web page.")
+                    "Run `unsaid serve` for a web page, or `unsaid logic` to check reasoning.")
     p.add_argument("message", nargs="?", help="the message (reads stdin if omitted)")
     p.add_argument("--setting", choices=SETTINGS, default="remote",
                    help="remote = phone/text, in-person = side by side, ai = talking to an AI assistant")
@@ -128,6 +128,118 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+VERDICT = {
+    "follows": ("✓ Follows from what was said.", "32"),
+    "does not follow": ("✗ Does not follow.", "31"),
+    "contradicted": ("✗ Contradicted by what was said.", "31"),
+    "premises contradict": ("⚠ The statements contradict each other.", "33"),
+}
+
+
+def _tf(value: bool, style: Style) -> str:
+    return style("TRUE", "32") if value else style("FALSE", "31")
+
+
+def render_logic(r: dict, style: Style) -> str:
+    atoms = {a["id"]: a["text"] for a in r["atoms"]}
+    out = [style("\n  Statements (each is either true or false):", "1")]
+    out += [f"    {style(a, '1')}  {t}" for a, t in atoms.items()]
+    if r["premises"]:
+        out.append(style("\n  What was said:", "1"))
+        width = max(len(p["formula"]) for p in r["premises"])
+        out += [f"    {p['formula']:<{width}}   \"{p['text']}\"" for p in r["premises"]]
+    if r["candidates"]:
+        out.append(style("\n  Taken for granted (never said):", "1"))
+        out += [f"    {c['formula']}   {c['text']}" for c in r["candidates"]]
+    for i, c in enumerate(r["checks"], 1):
+        concl = c["conclusion"]
+        label, color = VERDICT[c["verdict"]]
+        out.append(style(f"\n  Conclusion {i}: \"{concl['text']}\"  ({concl['formula']})", "1"))
+        out.append("    " + style(label, color + ";1"))
+        if c["verdict"] == "follows" and c["relies_on"]:
+            used = ", ".join(r["premises"][j]["formula"] for j in c["relies_on"] if j < len(r["premises"]))
+            if used:
+                out.append(f"    It needs: {used}")
+        if c["counterexample"]:
+            world = ", ".join(f"{a} {_tf(v, style)}" for a, v in c["counterexample"].items())
+            out.append(f"    Counterexample: {world}")
+            out.append("      everything said is true there, but the conclusion is false.")
+        for f in c["flaws"]:
+            out.append(f"    • {style(f['type'], '33')}: {f['message']}")
+        if c["assumption_sets"]:
+            out.append("    It would follow only if you also assume:")
+            for n, group in enumerate(c["assumption_sets"], 1):
+                alts = "  or  " if n > 1 else ""
+                for s_ in group:
+                    out.append(f"      {alts}{s_['formula']}   ({s_['text']})")
+    for f in r["flaws"]:
+        out.append(f"\n  • {style(f['type'], '33')}: {f['message']}")
+    if r.get("informal_flaws"):
+        out.append(style("\n  Other problems (Claude's judgement, not proven):", "1"))
+        out += [f"    • \"{f['quote']}\": {f['problem']}" for f in r["informal_flaws"]]
+    lean = r.get("lean_result")
+    if r["checks"]:
+        if lean is None:
+            out.append(style("\n  Lean 4: not installed here. Save the proof with --lean FILE and run `lean FILE`.", "2"))
+        elif lean["ok"]:
+            out.append(style("\n  Lean 4: verified every result above. ✓", "32"))
+        else:
+            out.append(style(f"\n  Lean 4 rejected the proof:\n{lean['output']}", "31"))
+    return "\n".join(out)
+
+
+def logic_main(argv: list[str]) -> int:
+    p = argparse.ArgumentParser(
+        prog="unsaid logic",
+        description="Turn a message into true/false statements and check whether its conclusions follow. "
+                    "Lists what has to be assumed and points out flaws.")
+    p.add_argument("message", nargs="?", help="the message or conversation (reads stdin if omitted)")
+    p.add_argument("--claude", metavar="BACKGROUND", nargs="?", const="",
+                   help="let Claude extract the statements (handles messy, real conversations; "
+                        "needs Claude API credentials)")
+    p.add_argument("--context", default="", help="earlier conversation")
+    p.add_argument("--setting", choices=SETTINGS, default="remote")
+    p.add_argument("--spoken", action="store_true", help="the message is a speech transcript")
+    p.add_argument("--lean", metavar="FILE", help="save the Lean 4 proof file here")
+    p.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    p.add_argument("--no-color", action="store_true")
+    args = p.parse_args(argv)
+    message = args.message if args.message is not None else sys.stdin.read().strip()
+    if not message:
+        p.error("no message given")
+
+    from .logic import FormulaError, check, run_lean
+    try:
+        if args.claude is not None:
+            from .llm import extract_argument_with_claude
+            arg = extract_argument_with_claude(message, args.claude, args.setting, args.context,
+                                               spoken=args.spoken)
+        else:
+            from .argument import extract
+            arg = extract(message)
+        report = check(arg)
+    except FormulaError as e:
+        print(f"unsaid: {e}", file=sys.stderr)
+        return 1
+    except Exception as e:  # Claude errors
+        print(f"unsaid: {e}", file=sys.stderr)
+        return 1
+    if report.checks:
+        report.lean_result = run_lean(report.lean)
+    result = report.to_dict()
+    if args.lean:
+        with open(args.lean, "w", encoding="utf-8") as f:
+            f.write(report.lean)
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        print(render_logic(result, Style(not args.no_color and _use_color(sys.stdout))))
+        if args.lean:
+            print(f"\n  Lean 4 proof saved to {args.lean}")
+        print()
+    return 0
+
+
 def serve_main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="unsaid serve", description="Run the unsaid web page locally.")
     p.add_argument("--host", default="127.0.0.1")
@@ -146,6 +258,8 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["serve"]:
         return serve_main(argv[1:])
+    if argv[:1] == ["logic"]:
+        return logic_main(argv[1:])
 
     p = build_parser()
     args = p.parse_args(argv)
