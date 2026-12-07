@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="unsaid logo">
+  <title>unsaid</title>
+  <path d="M14 8H50A10 10 0 0 1 60 18V40A10 10 0 0 1 50 50H29L17 59V50H14A10 10 0 0 1 4 40V18A10 10 0 0 1 14 8Z" fill="#1f1a17"/>
+  <path d="M21 18H16V40H21M43 18H48V40H43" fill="none" stroke="#f7f3ec" stroke-width="4" stroke-linejoin="round"/>
+  <g fill="#f0682a"><circle cx="25.5" cy="29" r="2.8"/><circle cx="32" cy="29" r="2.8"/><circle cx="38.5" cy="29" r="2.8"/></g>
+</svg>

@@ -1,14 +1,34 @@
-{"message": "I installed it as you said, and texted it to do the legal thing but it doesn't work", "setting": "remote", "hidden": ["which device and app store", "which app was installed", "exact text sent", "what 'the legal thing' is", "what happened instead"], "source": "author's mom (paraphrased)"}
-{"message": "I did what the doctor told me but it's still the same", "setting": "remote", "hidden": ["what the doctor said", "what 'it' is (symptom)", "how long since starting", "what 'the same' looks like"], "source": "constructed"}
-{"message": "The bank called and said something about my account, I gave them the number", "setting": "remote", "hidden": ["which bank / was it really the bank", "what they said", "which number was given"], "source": "constructed"}
-{"message": "Same as last time, the app is broken again.", "setting": "remote", "hidden": ["what happened last time", "which app", "what 'broken' looks like"], "source": "constructed"}
-{"message": "Fix the bug we talked about yesterday", "setting": "ai", "hidden": ["which bug", "the earlier conversation (the AI has no memory of it)", "where in the code"], "source": "constructed"}
-{"message": "Make it sound better", "setting": "ai", "hidden": ["what 'it' is", "better for whom / which tone", "what the text is for"], "source": "constructed"}
-{"message": "I clicked the button and something happened and now I can't see anything", "setting": "remote", "hidden": ["which button, on which screen", "what happened", "what is no longer visible"], "source": "constructed"}
-{"message": "I paid them already", "setting": "remote", "hidden": ["who 'them' is", "how much", "by which method", "when"], "source": "constructed"}
-{"message": "Can you look at the form? I filled the first part like you showed me", "setting": "remote", "hidden": ["which form", "which part is 'the first part'", "which instructions were shown"], "source": "constructed"}
-{"message": "Do it the usual way", "setting": "ai", "hidden": ["what 'it' is", "what 'the usual way' is"], "source": "constructed"}
-{"message": "I signed up with my email but it says the account doesn't exist", "setting": "remote", "hidden": ["which site", "which email address", "where the message appears"], "source": "constructed"}
-{"message": "I texted 'summarize my lease' to Claude on my iPhone using the Sonnet model.", "setting": "remote", "hidden": [], "source": "constructed, clear control"}
-{"message": "Can you send me the PDF of my March 3 lease renewal from the Gmail thread with Mr. Patel?", "setting": "remote", "hidden": [], "source": "constructed, clear control"}
-{"message": "Hand me that one", "setting": "in-person", "hidden": [], "source": "constructed, vague but fine when pointing"}
+{"message": "I installed it as you said, and texted it to do the legal thing but it doesn't work", "setting": "remote", "hidden": ["which device and app store", "which app was installed", "exact text sent", "what 'the legal thing' is", "what happened instead"], "source": "author's mom (paraphrased)", "split": "dev"}
+{"message": "I did what the doctor told me but it's still the same", "setting": "remote", "hidden": ["what the doctor said", "what 'it' is (symptom)", "how long since starting", "what 'the same' looks like"], "source": "constructed", "split": "dev"}
+{"message": "The bank called and said something about my account, I gave them the number", "setting": "remote", "hidden": ["which bank / was it really the bank", "what they said", "which number was given"], "source": "constructed", "split": "dev"}
+{"message": "Same as last time, the app is broken again.", "setting": "remote", "hidden": ["what happened last time", "which app", "what 'broken' looks like"], "source": "constructed", "split": "dev"}
+{"message": "Fix the bug we talked about yesterday", "setting": "ai", "hidden": ["which bug", "the earlier conversation (the AI has no memory of it)", "where in the code"], "source": "constructed", "split": "dev"}
+{"message": "Make it sound better", "setting": "ai", "hidden": ["what 'it' is", "better for whom / which tone", "what the text is for"], "source": "constructed", "split": "dev"}
+{"message": "I clicked the button and something happened and now I can't see anything", "setting": "remote", "hidden": ["which button, on which screen", "what happened", "what is no longer visible"], "source": "constructed", "split": "dev"}
+{"message": "I paid them already", "setting": "remote", "hidden": ["who 'them' is", "how much", "by which method", "when"], "source": "constructed", "split": "dev"}
+{"message": "Can you look at the form? I filled the first part like you showed me", "setting": "remote", "hidden": ["which form", "which part is 'the first part'", "which instructions were shown"], "source": "constructed", "split": "dev"}
+{"message": "Do it the usual way", "setting": "ai", "hidden": ["what 'it' is", "what 'the usual way' is"], "source": "constructed", "split": "dev"}
+{"message": "I signed up with my email but it says the account doesn't exist", "setting": "remote", "hidden": ["which site", "which email address", "where the message appears"], "source": "constructed", "split": "dev"}
+{"message": "I texted 'summarize my lease' to Claude on my iPhone using the Sonnet model.", "setting": "remote", "hidden": [], "source": "constructed, clear control", "split": "dev"}
+{"message": "Can you send me the PDF of my March 3 lease renewal from the Gmail thread with Mr. Patel?", "setting": "remote", "hidden": [], "source": "constructed, clear control", "split": "dev"}
+{"message": "Hand me that one", "setting": "in-person", "hidden": [], "source": "constructed, vague but fine when pointing", "split": "dev"}
+{"message": "My phone did the thing again where the screen goes black", "setting": "remote", "hidden": ["which phone/model", "what 'the thing' is", "when it happens"], "source": "constructed, held out", "split": "heldout"}
+{"message": "Can you check if they got it? I sent it this morning", "setting": "remote", "hidden": ["who 'they' are", "what was sent", "how it was sent"], "source": "constructed, held out", "split": "heldout"}
+{"message": "The printer is doing that weird noise again", "setting": "remote", "hidden": ["which printer", "what the noise is like", "what it was doing at the time"], "source": "constructed, held out", "split": "heldout"}
+{"message": "I tried what you suggested but now there's a popup", "setting": "remote", "hidden": ["what was suggested", "what was tried", "what the popup says"], "source": "constructed, held out", "split": "heldout"}
+{"message": "Use the same format as before", "setting": "ai", "hidden": ["which format", "the earlier example (the AI never saw it)"], "source": "constructed, held out", "split": "heldout"}
+{"message": "Can you make the chart look like the other one?", "setting": "ai", "hidden": ["which chart", "which other one", "what aspect to copy"], "source": "constructed, held out", "split": "heldout"}
+{"message": "I updated it and now nothing loads", "setting": "remote", "hidden": ["what was updated", "which version", "what 'nothing loads' looks like"], "source": "constructed, held out", "split": "heldout"}
+{"message": "They said they would call back later but nobody did", "setting": "remote", "hidden": ["who 'they' are", "when they said it", "what the call was about"], "source": "constructed, held out", "split": "heldout"}
+{"message": "Add the thing we discussed to the email", "setting": "ai", "hidden": ["what 'the thing' is", "which email", "the earlier discussion"], "source": "constructed, held out", "split": "heldout"}
+{"message": "I logged in like you showed me but the page is blank", "setting": "remote", "hidden": ["which site/account", "which steps were followed", "which page"], "source": "constructed, held out", "split": "heldout"}
+{"message": "It charged me twice", "setting": "remote", "hidden": ["what 'it' is (which service)", "how much", "when"], "source": "constructed, held out", "split": "heldout"}
+{"message": "Rewrite this so it sounds less formal", "setting": "ai", "hidden": ["which text 'this' is"], "source": "constructed, held out", "split": "heldout"}
+{"message": "The meeting with Priya moved from Tuesday 3pm to Thursday 11am in room 4B.", "setting": "remote", "hidden": [], "source": "constructed, held out", "split": "heldout"}
+{"message": "I downloaded the Chase app from the App Store and it crashes when I open it.", "setting": "remote", "hidden": [], "source": "constructed, held out", "split": "heldout"}
+{"message": "It's raining here, so I'll take the 6:15 train instead of biking.", "setting": "remote", "hidden": [], "source": "constructed, held out", "split": "heldout"}
+{"message": "There is a $40 charge from Netflix on my Visa statement dated Nov 2.", "setting": "remote", "hidden": [], "source": "constructed, held out", "split": "heldout"}
+{"message": "Please rename the function parse_date in utils.py to parse_iso_date and update its two callers.", "setting": "ai", "hidden": [], "source": "constructed, held out", "split": "heldout"}
+{"message": "I called Dr. Rao's office at 10am and they moved my appointment to Friday at 2pm.", "setting": "remote", "hidden": [], "source": "constructed, held out", "split": "heldout"}
+{"message": "Grandma's WiFi password is on the sticker under the Netgear router in the hallway.", "setting": "remote", "hidden": [], "source": "constructed, held out", "split": "heldout"}
+{"message": "Pass me that cup", "setting": "in-person", "hidden": [], "source": "constructed, held out", "split": "heldout"}

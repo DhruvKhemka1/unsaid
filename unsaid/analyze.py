@@ -9,7 +9,7 @@ background the listener shares with the speaker.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 
 from .detectors import Gap, detect
 
@@ -37,6 +37,7 @@ class Report:
     shared: str
     gaps: list[Gap]          # gaps worth asking about, highest score first
     fine: list[Gap]          # gaps the listener can probably resolve alone
+    context: str = ""
 
     @property
     def clarity(self) -> float:
@@ -49,13 +50,46 @@ class Report:
         words = max(len(self.message.split()), 1)
         return round(100 * math.exp(-3 * burden / words), 1)
 
-    def top_questions(self, n: int = 3) -> list[str]:
-        out: list[str] = []
+    @property
+    def verdict(self) -> str:
+        c = self.clarity
+        if c >= 85:
+            return "clear"
+        if c >= 70:
+            return "mostly clear"
+        if c >= 45:
+            return "needs context"
+        return "hard to act on"
+
+    def questions(self, n: int = 3) -> list[tuple[str, Gap]]:
+        """The top ``n`` distinct questions, each with the gap it recovers."""
+        out: list[tuple[str, Gap]] = []
         for g in self.gaps:
-            if g.question not in out:
-                out.append(g.question)
+            if g.question not in (q for q, _ in out):
+                out.append((g.question, g))
             if len(out) == n:
                 break
+        return out
+
+    def top_questions(self, n: int = 3) -> list[str]:
+        return [q for q, _ in self.questions(n)]
+
+    def clarify(self, answers: dict[str, str]) -> str:
+        """Rewrite the message with answers attached to the phrases they explain.
+
+        ``answers`` maps a question (from :meth:`top_questions`) to the speaker's
+        answer. Each answer is inserted in brackets right after the first
+        occurrence of the phrase that raised the question, so the result reads
+        as the original sentence with the missing context filled in.
+        """
+        inserts: list[tuple[int, str]] = []
+        for q, g in self.questions(n=len(self.gaps)):
+            a = answers.get(q, "").strip()
+            if a:
+                inserts.append((g.spans[0][1], f" [{a}]"))
+        out = self.message
+        for pos, text in sorted(inserts, reverse=True):
+            out = out[:pos] + text + out[pos:]
         return out
 
     def to_dict(self) -> dict:
@@ -64,19 +98,28 @@ class Report:
             "setting": self.setting,
             "shared_context": self.shared,
             "clarity": self.clarity,
+            "verdict": self.verdict,
             "top_questions": self.top_questions(),
             "gaps": [asdict(g) for g in self.gaps],
             "probably_fine": [asdict(g) for g in self.fine],
         }
 
 
-def analyze(message: str, setting: str = "remote", shared: str = "medium") -> Report:
+def analyze(message: str, setting: str = "remote", shared: str = "medium",
+            context: str | list[str] = "") -> Report:
+    """Find what ``message`` leaves unsaid, for a listener in ``setting``.
+
+    ``context`` is earlier conversation (a string or a list of messages) that
+    the listener can also see; names in it count as already said.
+    """
     if setting not in SETTINGS:
         raise ValueError(f"setting must be one of {SETTINGS}")
     if shared not in SHARED_FACTOR:
         raise ValueError(f"shared must be one of {tuple(SHARED_FACTOR)}")
+    if not isinstance(context, str):
+        context = "\n".join(context)
 
-    gaps = detect(message)
+    gaps = detect(message, context)
     factors = SETTING_FACTOR[setting]
     for g in gaps:
         g.score = round(g.weight * factors.get(g.category, 1.0) * SHARED_FACTOR[shared], 2)
@@ -84,4 +127,4 @@ def analyze(message: str, setting: str = "remote", shared: str = "medium") -> Re
     gaps.sort(key=lambda g: (-g.score, g.start))
     keep = [g for g in gaps if g.score >= THRESHOLD]
     fine = [g for g in gaps if g.score < THRESHOLD]
-    return Report(message, setting, shared, keep, fine)
+    return Report(message, setting, shared, keep, fine, context)

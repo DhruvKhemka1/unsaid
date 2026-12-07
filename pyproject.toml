@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "unsaid"
-version = "0.1.0"
+version = "0.2.0"
 description = "Find the context a message relies on but doesn't say, and the questions that recover it."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,10 +21,21 @@ dependencies = []
 
 [project.optional-dependencies]
 llm = ["anthropic>=0.40"]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
 unsaid = "unsaid.cli:main"
 
 [tool.setuptools]
 packages = ["unsaid"]
+
+[tool.setuptools.package-data]
+unsaid = ["web/*.html", "web/*.svg"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]

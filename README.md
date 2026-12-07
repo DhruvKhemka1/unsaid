@@ -1,6 +1,10 @@
+<p align="center"><img src="unsaid/web/logo.svg" width="96" alt="unsaid logo: a speech bubble containing [...]"></p>
+
 # unsaid
 
 **Find the context a message relies on but doesn't say, and the questions that recover it.**
+
+**[Try it in your browser →](https://dhruvkhemka1.github.io/unsaid/)** Type or speak a message; nothing to install.
 
 My mom once told me, over the phone:
 
@@ -19,7 +23,7 @@ $ unsaid "I installed it as you said, and texted it to do the legal thing but it
 
   I [installed] [it] [as you said], and [texted] [it] to do [the legal thing] but [it] [doesn't work]
 
-  Setting: remote   Shared context: medium   Clarity: 32.2/100
+  Setting: remote   Shared context: medium   Clarity: 32.2/100 (hard to act on)
 
   What's unsaid:
     • "it" ×3  (unresolved-reference, 1.59)
@@ -72,11 +76,77 @@ $ unsaid "I texted 'summarize my lease' to Claude on my iPhone using the Sonnet 
 ## Install and use
 
 ```bash
-pip install git+https://github.com/<your-username>/unsaid
+pip install git+https://github.com/DhruvKhemka1/unsaid
 unsaid "Same as last time, the app is broken again."
 unsaid "Fix the bug we talked about yesterday" --setting ai
 echo "I paid them already" | unsaid --json
 ```
+
+### Fill in the gaps
+
+`--ask` asks the top questions one by one and writes the answers back into the message, next to the phrases they explain:
+
+```
+$ unsaid "I paid them already" --ask
+  ...
+  Answer each question (Enter to skip):
+    When you say 'them', what exactly do you mean?
+    > Ravi, the plumber
+    How much did you pay, to whom, and how?
+    > $120 by Venmo
+
+  Clarified message (19.2 → 100.0/100):
+
+    I paid [$120 by Venmo] them [Ravi, the plumber] already
+```
+
+### Earlier conversation
+
+A message is often clear *given what came before*. Pass the earlier conversation with `--context` (or `--context-file`) and names in it count as already said:
+
+```
+$ unsaid "I opened the app and it crashed"
+  Clarity: 37.3/100 (hard to act on)      # which app? what is "it"?
+
+$ unsaid "I opened the app and it crashed" --context "Install the Chase app from the App Store"
+  Clarity: 100.0/100 (clear)
+```
+
+Back-references ("like you showed me") also count for less when the listener can see the earlier conversation.
+
+### Web page
+
+```bash
+unsaid serve --open      # http://127.0.0.1:8765
+```
+
+The same page is published at [dhruvkhemka1.github.io/unsaid](https://dhruvkhemka1.github.io/unsaid/). There it runs the analyzer's Python code in your browser with [Pyodide](https://pyodide.org), so typed text never leaves your browser (speech goes through the browser's own recognition, and Claude feedback needs the local server). `python scripts/build_site.py` builds that static site into `_site/`, and `.github/workflows/pages.yml` deploys it on every push to `main`.
+
+Locally, it's a page that highlights gaps as you type, lets you switch setting and shared background, takes an earlier conversation, and has a "Fill in the gaps" box for the questions. It runs on your machine with only the Python standard library.
+
+### Talk instead of type
+
+Press **Speak** on the page and say the message the way you'd say it on the phone. Your browser transcribes it as you talk, and the gaps light up live. Turn on Claude to get spoken-language feedback when you stop:
+
+```bash
+pip install "unsaid[llm] @ git+https://github.com/DhruvKhemka1/unsaid"
+ant auth login            # or: export ANTHROPIC_API_KEY=...
+unsaid serve --claude --open
+```
+
+When you finish speaking, the transcript goes to Claude, which knows it was spoken and ignores "um", "like", false starts and transcription slips. It replies with:
+
+- **feedback**: a sentence or two on what a listener would need from you,
+- **try saying**: your own words with `[placeholders]` where the missing details go, e.g. "I installed **[which app]** on **[which phone]**…",
+- the questions it would ask, and why each gap matters.
+
+You can also press **Ask Claude** on typed text. From the terminal, `--spoken` gives the same treatment to a pasted transcript: `unsaid "um so I like did the thing" --claude --spoken`.
+
+Privacy and cost, plainly:
+
+- Speech-to-text is your browser's built-in speech recognition (Chrome, Edge and Safari; not Firefox). These browsers may send the audio to Google, Microsoft or Apple to transcribe it; the unsaid server only ever receives text.
+- Claude is **off** unless you start the server with `--claude`. With it on, each Ask Claude or finished recording is one Claude API request, billed to your account.
+- The server listens on `127.0.0.1` only and refuses requests that aren't JSON, so other websites can't use it to spend your credits.
 
 From Python:
 
@@ -85,7 +155,13 @@ from unsaid import analyze
 
 report = analyze("I paid them already", setting="remote")
 report.clarity          # 19.2
-report.top_questions()  # ['When you say \'them\', what exactly do you mean?', 'How much did you pay, to whom, and how?']
+report.verdict          # 'hard to act on'
+report.top_questions()  # ["When you say 'them', what exactly do you mean?", 'How much did you pay, to whom, and how?']
+
+q = report.top_questions()
+report.clarify({q[0]: "Ravi, the plumber"})  # 'I paid them [Ravi, the plumber] already'
+
+analyze("I opened the app and it crashed", context=["Install the Chase app"]).clarity  # 100.0
 ```
 
 ### Deeper read with Claude (optional)
@@ -93,10 +169,12 @@ report.top_questions()  # ['When you say \'them\', what exactly do you mean?', '
 The rule-based detector is fast, free, offline and transparent, but it only sees surface patterns. For subtler cases you can add a language-model pass:
 
 ```bash
-pip install "unsaid[llm] @ git+https://github.com/<your-username>/unsaid"
-export ANTHROPIC_API_KEY=...
+pip install "unsaid[llm] @ git+https://github.com/DhruvKhemka1/unsaid"
+ant auth login            # or: export ANTHROPIC_API_KEY=...
 unsaid "I did what the doctor told me but it's still the same" --claude "my grandmother, 80, not technical"
 ```
+
+Claude gets the setting and any `--context` too, and answers in a fixed JSON schema (gaps, questions, clarity). It uses `claude-opus-5-5` by default; set `UNSAID_MODEL` or `UNSAID_EFFORT` to change the model or effort level.
 
 ## How it works
 
@@ -110,29 +188,53 @@ unsaid "I did what the doctor told me but it's still the same" --claude "my gran
 | `hidden-details` | "installed", "texted", "paid", "clicked" (past tense) | reports an action whose *how / where / which* the speaker knows but skipped |
 | `fuzzy` | "later", "a few", "doesn't work", "still the same" | a judgement in place of an observation |
 
-Two design choices matter:
+A few design choices matter:
 
 - **Only past-tense actions count as hidden details.** "I installed it" reports something the speaker did and knows the details of. "Can you install it?" is a request, where the details are the listener's to choose.
-- **Named specifics lower the weight.** Proper names, numbers and quoted text in the same clause are evidence the speaker *did* say the details.
+- **Named specifics lower the weight.** Proper names, numbers, quoted text and identifiers (`utils.py`, `#4412`) in the same clause are evidence the speaker *did* say the details. "Dr. Rao" is a name, not the start of a new sentence.
+- **Pronouns are only flagged when nothing names their referent.** "I downloaded the Chase app and it crashes" is fine; "I downloaded the app and it crashes" is not. Pronouns that point at nothing ("it's raining", "there is a…") and clause-introducing "that" ("she said that…") are ignored.
+- **A named modifier makes a vague noun specific.** "the app" is vague, but "the Chase app" and "the app called Lexi" are not.
 
 `unsaid/analyze.py` then applies the setting and shared-context factors, merges repeats ("it" ×3 matters more than "it" once), ranks the gaps, and turns them into a 0–100 clarity score: `100 · exp(-3 · burden / words)`.
 
 ## Evaluation
 
-`data/examples.jsonl` is a small seed dataset of everyday messages, each labelled with the context it hides, plus clear controls.
+`data/examples.jsonl` holds everyday messages, each labelled with the context it hides, plus clear controls. Each one belongs to a split:
+
+- **dev** (14): the rules were written and tuned while looking at these.
+- **heldout** (20): written *before* the 0.2 rule changes and never tuned on afterwards, even where that would have been easy.
 
 ```
 $ python scripts/evaluate.py
-vague messages flagged (clarity < 70): 11/11
-clear messages passed  (clarity >= 70): 3/3
+
+[dev]  14 messages
+  vague messages flagged (clarity < 70): 11/11   recall 1.00
+  clear messages passed  (clarity >= 70): 3/3
+  precision 1.00   accuracy 1.00
+
+[heldout]  20 messages
+  vague messages flagged (clarity < 70): 8/12   recall 0.67
+  clear messages passed  (clarity >= 70): 8/8
+  precision 1.00   accuracy 0.80
+    MISSED    74.1  remote     My phone did the thing again where the screen goes black
+    MISSED   100.0  remote     The printer is doing that weird noise again
+    MISSED    74.1  remote     I tried what you suggested but now there's a popup
+    MISSED   100.0  ai         Can you make the chart look like the other one?
 ```
 
-**Honest caveat:** this dataset is tiny (14 messages), and the patterns were tuned while looking at it, so it's a sanity check, not a held-out benchmark. Growing it with real, consented, anonymized messages is the most valuable contribution right now (see below).
+On held-out data the detector rarely cries wolf, but it misses vagueness whose words it has no rule for ("that weird noise", "the other one"). Before 0.2 it scored 9/12 and 7/8 on the same held-out set: the new reference rules fixed a false alarm on "the Chase app… it crashes" and cost one catch ("there's a popup" now reads as an ordinary "there is").
+
+**Honest caveat:** all of these messages were written by the project author, so even the held-out split is not independent. Once a held-out example has been looked at while changing rules, it should move to dev and be replaced. Real, consented, anonymized messages are the most valuable contribution right now (see below).
 
 ## Roadmap
 
 - [ ] **Bigger, real dataset**: collect real underspecified messages (with consent) from family tech support, customer support and AI prompts, each paired with the context that turned out to be missing
-- [ ] **Held-out evaluation**: compare the rule-based detector with LLM-based detection on data neither was tuned on
+- [x] **Held-out split** in the dataset, reported separately
+- [x] **Conversation context**: earlier messages resolve references
+- [x] **Local web page** and an interactive "fill in the gaps" mode
+- [ ] **Rules vs. Claude**: compare the rule-based detector with the `--claude` pass on data neither was tuned on
+- [x] **Speech input** with Claude feedback on the spoken message
+- [ ] **Private speech-to-text**: optional local transcription (e.g. Whisper) so audio never leaves the machine
 - [ ] **Browser extension**: show the questions before you hit send in a chat or AI prompt box
 - [ ] **"Ask me first" mode for AI assistants**: a system prompt or wrapper that makes assistants ask the top clarifying question instead of guessing
 - [ ] **Other languages**: start with Hindi and Hinglish, where family tech support is exactly this problem
@@ -143,7 +245,7 @@ clear messages passed  (clarity >= 70): 3/3
 The easiest high-value contribution is **an example**: a real message (anonymized) that confused someone, and what turned out to be missing. Add a line to `data/examples.jsonl`:
 
 ```json
-{"message": "...", "setting": "remote", "hidden": ["...", "..."], "source": "short description"}
+{"message": "...", "setting": "remote", "hidden": ["...", "..."], "source": "short description", "split": "heldout"}
 ```
 
 Code contributions: new detector patterns, better questions, and false-positive fixes are all welcome. Please add a test in `tests/`.
@@ -151,6 +253,7 @@ Code contributions: new detector patterns, better questions, and false-positive 
 ```bash
 pip install -e ".[dev]"
 pytest
+ruff check .
 python scripts/evaluate.py
 ```
 

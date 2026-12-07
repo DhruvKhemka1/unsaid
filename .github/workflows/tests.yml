@@ -12,4 +12,6 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
+      - run: ruff check .
       - run: pytest -q
+      - run: python scripts/evaluate.py --min-accuracy 1.0

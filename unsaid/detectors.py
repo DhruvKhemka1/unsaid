@@ -16,20 +16,27 @@ class Gap:
     """One piece of context the message relies on but doesn't state."""
 
     phrase: str            # text in the message that triggered the flag
-    start: int             # character offset in the message
+    start: int             # character offset of the first occurrence
     category: str          # e.g. "unresolved-reference"
     missing: list[str]     # what the listener would need to know
     question: str          # a clarifying question the listener could ask
     weight: float = 1.0    # base importance, before the setting adjusts it
     count: int = 1         # how many times the phrase appears
-    score: float = field(default=0.0)
+    score: float = 0.0
+    spans: list[tuple[int, int]] = field(default_factory=list)  # every occurrence
+
+    def __post_init__(self) -> None:
+        if not self.spans:
+            self.spans = [(self.start, self.start + len(self.phrase))]
 
 
 # ---------------------------------------------------------------------------
 # 1. Back-references to earlier conversations ("like you said", "as usual")
 # ---------------------------------------------------------------------------
 BACK_REFERENCES = [
-    (r"\b(?:like|as|what|how) (?:you|i|we|he|she|they|(?:the|my|your) [a-z]+) (?:said|told|showed|asked|discussed|mentioned|explained)(?: me| you| us)?\b",
+    (r"\b(?:like|as|what|how) (?:you|i|we|he|she|they|(?:the|my|your) [a-z]+) "
+     r"(?:said|told|showed|asked|discussed|mentioned|explained)"
+     r"(?: me| you| us)?\b",
      ["which instruction exactly", "whether it was followed step by step"],
      "Which part of what was said did you follow, and was anything different?"),
     (r"\bthe usual( way| place| one)?\b",
@@ -47,10 +54,14 @@ BACK_REFERENCES = [
 ]
 
 # ---------------------------------------------------------------------------
-# 2. Vague objects ("it", "the app", "that thing") with no antecedent
+# 2. Vague objects ("the app", "that thing") with no name attached
 # ---------------------------------------------------------------------------
+VAGUE_NOUN_WORDS = (
+    "app|thing|stuff|site|website|program|software|form|button|page|link|file|"
+    "setting|option|account|bug|issue|problem|error"
+)
 VAGUE_NOUNS = [
-    (r"\b(?:the|that|this)(?: [a-z]+)? (app|thing|stuff|site|website|program|software|form|button|page|link|file|setting|option|account|bug|issue|problem|error)\b",
+    (rf"\b(?:the|that|this)(?: ([A-Za-z0-9.'-]+))? ({VAGUE_NOUN_WORDS})\b",
      ["which exact {noun}", "where it is"],
      "Which '{phrase}' exactly? What is it called, and where is it?"),
     (r"\b(something|somewhere|someone|somehow)\b",
@@ -59,6 +70,21 @@ VAGUE_NOUNS = [
 ]
 
 PRONOUNS = r"\b(it|that|this|they|them|there)\b"
+
+# Pronouns that don't point at anything ("it's raining", "there is a ...").
+EXPLETIVE_AFTER = {
+    "it": re.compile(
+        r"^\s*(?:'s|’s|\s+is|\s+was)\s+(?:raining|snowing|sunny|cold|hot|warm|late|early|"
+        r"fine|ok|okay|time|true|possible|impossible|important|hard|easy|likely|unlikely|"
+        r"clear|obvious|weird|strange|funny)\b"
+        r"|^\s+(?:seems|seemed|appears|appeared|looks like|turns out|turned out)\b", re.I),
+    "there": re.compile(r"^\s*(?:'s|’s|\s+is|\s+are|\s+was|\s+were|\s+seems?|\s+will be)\b", re.I),
+}
+# "that" introducing a clause ("she said that ...", "the file that I sent").
+COMPLEMENTIZER_BEFORE = re.compile(
+    r"\b(?:said|says|say|think|thought|know|knew|hope|hoped|mean|means|meant|sure|"
+    r"realized?|noticed?|told \w+|so|such|believe|guess|feel|felt|seems|wish)\s*$", re.I)
+SUBJECT_PRONOUNS = {"i", "you", "we", "he", "she", "they", "it", "my", "your", "our"}
 
 # ---------------------------------------------------------------------------
 # 3. Action verbs that hide the how / where / which details
@@ -119,6 +145,83 @@ FUZZY = [
      "What did you expect to happen, and what happened instead? Was there a message on screen?"),
 ]
 
+ABBREVIATIONS = {"dr", "mr", "mrs", "ms", "st", "prof", "jr", "sr", "vs", "e.g", "i.e", "etc"}
+
+
+# ---------------------------------------------------------------------------
+# Helpers: names, specifics, antecedents
+# ---------------------------------------------------------------------------
+_WORD = re.compile(r"[\"'“‘]?[A-Za-z0-9][\w.'’@/#$:-]*")
+
+
+def _words(text: str) -> list[tuple[int, str, bool]]:
+    """(offset, word, sentence_initial) for every word in ``text``."""
+    out: list[tuple[int, str, bool]] = []
+    prev, prev_end = "", 0
+    for m in _WORD.finditer(text):
+        between = text[prev_end:m.start()]
+        initial = not out or bool(re.search(r"[!?\n]", between)) or (
+            prev.endswith(".") and prev.rstrip(".").lower() not in ABBREVIATIONS)
+        out.append((m.start(), m.group(0), initial))
+        prev, prev_end = m.group(0), m.end()
+    return out
+
+
+def _is_named(word: str, initial: bool) -> bool:
+    """A word that names something specific: a proper noun, number, quote or identifier."""
+    if word[:1] in "\"'“‘":
+        return True
+    core = word.strip(".,;:!?'’")
+    if not core or core == "I" or core.startswith("I'") or core.startswith("I’"):
+        return False
+    if re.search(r"\d", core) or re.search(r"[_@/]|\.\w", core) or core[0] == "#":
+        return True
+    return core[0].isupper() and not initial
+
+
+def named_spans(text: str) -> list[tuple[int, int]]:
+    """Character spans of named specifics in ``text``."""
+    return [(o, o + len(w)) for o, w, init in _words(text) if _is_named(w, init)]
+
+
+def _has_antecedent(before: str, context: str) -> bool:
+    """Does the text before a pronoun (or the earlier conversation) name something?"""
+    return bool(named_spans(before)) or bool(named_spans(context))
+
+
+def _clause_bounds(text: str) -> list[int]:
+    """Offsets where a clause ends: , ; ! ? newline, or a sentence-ending period."""
+    out = [m.start() for m in re.finditer(r"[,;!?\n]", text)]
+    for m in re.finditer(r"\.(?=\s|$)", text):
+        word = re.findall(r"[\w.]+$", text[:m.start()])
+        if not word or word[0].lower() not in ABBREVIATIONS:
+            out.append(m.start())
+    return sorted(out)
+
+
+def _specificity_discount(text: str, pos: int) -> float:
+    """Lower the weight when the surrounding clause already names specifics.
+
+    Proper names, numbers and quoted text are signs the speaker *did* say the
+    details, e.g. "I texted 'summarize my lease' to Claude on my iPhone".
+    """
+    bounds = _clause_bounds(text)
+    start = max([b + 1 for b in bounds if b < pos], default=0)
+    end = min([b for b in bounds if b >= pos], default=len(text))
+    clause = text[start:end]
+    named = sum(1 for o, w, init in _words(text)
+                if start <= o < end and _is_named(w, init))
+    possessed = len(re.findall(r"\bmy \w+", clause, re.I))
+    return max(0.2, 1.0 - 0.3 * named - 0.15 * possessed)
+
+
+def _followed_by_noun(text: str, pos: int) -> bool:
+    nxt = re.match(r"\s+([a-z]+)", text[pos:], re.I)
+    return bool(nxt) and nxt.group(1).lower() not in {
+        "is", "was", "will", "would", "can", "could", "should", "and", "but", "to", "so",
+        "of", "in", "on", "at", "for", "with", "too", "again", "one", "now", "please",
+    } | SUBJECT_PRONOUNS
+
 
 def _verb_forms(base: str) -> str:
     """Regex matching past-tense forms of a (possibly multi-word) verb.
@@ -135,25 +238,45 @@ def _verb_forms(base: str) -> str:
         forms = {head[:-1] + "ied"}
     if re.search(r"[^aeiou][aeiou][bdgkmnpt]$", head) and head not in {"text"}:  # stop -> stopped
         forms |= {head + head[-1] + "ed"}
-    if " " in base:  # "set up", "log in": past == base for these
-        forms |= {head, head + "ged" if head == "log" else head}
+    if tail:  # "set up", "log in", "sign up": "set" is its own past tense
+        forms |= {head}
     forms |= {k for k, v in IRREGULAR.items() if v == head}
     alt = "|".join(sorted(forms, key=len, reverse=True))
     return rf"\b(?:{alt})" + (rf"\s+{tail}\b" if tail else r"\b")
 
 
-def detect(message: str) -> list[Gap]:
-    """Return every gap found in ``message`` (unsorted, unscored)."""
+# ---------------------------------------------------------------------------
+# Detection
+# ---------------------------------------------------------------------------
+def detect(message: str, context: str = "") -> list[Gap]:
+    """Return every gap found in ``message`` (unsorted, unscored).
+
+    ``context`` is earlier conversation the listener can also see. Names in it
+    resolve pronouns and vague objects, and it softens back-references.
+    """
     gaps: list[Gap] = []
     text = message
 
+    back_weight = 1.3 * (0.5 if context.strip() else 1.0)
     for pattern, missing, question in BACK_REFERENCES:
         for m in re.finditer(pattern, text, re.I):
-            gaps.append(Gap(m.group(0), m.start(), "back-reference", missing, question, 1.3))
+            gaps.append(Gap(m.group(0), m.start(), "back-reference", missing, question, back_weight))
 
+    words = _words(text)
+    initial_at = {o: init for o, _, init in words}
     for pattern, missing, question in VAGUE_NOUNS:
         for m in re.finditer(pattern, text, re.I):
-            noun = m.group(1)
+            noun = m.group(m.lastindex)
+            if m.lastindex == 2 and m.group(1):
+                mod_start = m.start(1)
+                if _is_named(m.group(1), initial_at.get(mod_start, False)):
+                    continue  # "the Chase app" names the app
+            after = text[m.end():]
+            if re.match(r"\s*(?:called|named|titled)\b|\s*[\"'“(]", after, re.I):
+                continue  # "the app called Lexi", "the file 'notes.txt'"
+            if re.search(rf"\b[A-Z][\w.'-]*\s+{re.escape(noun)}\b", context) or \
+                    re.search(rf"\b{re.escape(noun)}\s+(?:called|named)\b", context, re.I):
+                continue  # the earlier conversation already named it
             phrase = re.sub(r"^(the|that|this) ", "", m.group(0), flags=re.I)
             gaps.append(Gap(m.group(0), m.start(), "vague-object",
                             [s.format(noun=noun) for s in missing],
@@ -161,54 +284,39 @@ def detect(message: str) -> list[Gap]:
 
     for base, (missing, question) in ACTION_SLOTS.items():
         for m in re.finditer(_verb_forms(base), text, re.I):
-            weight = 1.0 * _specificity_discount(text, m.start())
+            weight = round(1.0 * _specificity_discount(text, m.start()), 2)
             gaps.append(Gap(m.group(0), m.start(), "hidden-details", missing, question, weight))
 
     for pattern, missing, question in FUZZY:
         for m in re.finditer(pattern, text, re.I):
             gaps.append(Gap(m.group(0), m.start(), "fuzzy", missing, question, 0.8))
 
-    # Pronouns: only flag the first few that aren't already covered by another gap,
-    # and only when the message itself never names a concrete object.
-    covered = {(g.start, g.start + len(g.phrase)) for g in gaps}
-    pronoun_hits = 0
+    # Pronouns: skip ones already inside another gap, ones that don't point at
+    # anything ("it's raining"), clause-introducing "that", and ones whose
+    # referent was named earlier in the message or the conversation.
+    covered = [s for g in gaps for s in g.spans]
     for m in re.finditer(PRONOUNS, text, re.I):
+        word = m.group(0).lower()
         if any(a <= m.start() < b for a, b in covered):
             continue
-        if m.group(0).lower() in {"that", "this"} and _followed_by_noun(text, m.end()):
-            continue  # "that file" is handled as a vague object
+        if word in EXPLETIVE_AFTER and EXPLETIVE_AFTER[word].match(text[m.end():]):
+            continue
+        if word in {"that", "this"}:
+            if _followed_by_noun(text, m.end()):
+                continue  # "that file" is handled as a vague object
+            nxt = re.match(r"\s+(\w+)", text[m.end():])
+            if word == "that" and (COMPLEMENTIZER_BEFORE.search(text[:m.start()]) or
+                                   (nxt and nxt.group(1).lower() in SUBJECT_PRONOUNS)):
+                continue  # "she said that ...", "the one that I sent"
+        if word in {"it", "they", "them"} and _has_antecedent(text[:m.start()], context):
+            continue
+        if word == "there" and _has_antecedent(text[:m.start()], context):
+            continue
         gaps.append(Gap(m.group(0), m.start(), "unresolved-reference",
-                        [f"what '{m.group(0)}' refers to"],
-                        f"When you say '{m.group(0)}', what exactly do you mean?", 1.2))
-        pronoun_hits += 1
-        if pronoun_hits >= 3:
-            break
+                        [f"what '{word}' refers to"],
+                        f"When you say '{word}', what exactly do you mean?", 1.2))
 
     return _dedupe(gaps)
-
-
-def _specificity_discount(text: str, pos: int) -> float:
-    """Lower the weight when the surrounding clause already names specifics.
-
-    Proper names, numbers and quoted text are signs the speaker *did* say the
-    details, e.g. "I texted 'summarize my lease' to Claude on my iPhone".
-    """
-    start = max(text.rfind(c, 0, pos) for c in ".,;!?\n") + 1
-    ends = [i for i in (text.find(c, pos) for c in ".,;!?\n") if i != -1]
-    clause = text[start:min(ends) if ends else len(text)]
-    words = clause.split()
-    specifics = sum(
-        1 for i, w in enumerate(words)
-        if re.search(r"\d", w) or w[:1] in "\"'\u201c" or (i > 0 and w[:1].isupper() and w != "I")
-    )
-    return max(0.3, 1.0 - 0.25 * specifics)
-
-
-def _followed_by_noun(text: str, pos: int) -> bool:
-    nxt = re.match(r"\s+([a-z]+)", text[pos:], re.I)
-    return bool(nxt) and nxt.group(1).lower() not in {
-        "is", "was", "will", "would", "can", "could", "should", "and", "but", "to", "i", "you",
-    }
 
 
 def _dedupe(gaps: list[Gap]) -> list[Gap]:
@@ -226,7 +334,8 @@ def _dedupe(gaps: list[Gap]) -> list[Gap]:
         if key in merged:
             first = merged[key]
             first.count += 1
-            first.weight = round(min(first.weight * 1.15, 2.0), 2)
+            first.spans.extend(g.spans)
+            first.weight = round(min(max(first.weight, g.weight) * 1.15, 2.0), 2)
         else:
             merged[key] = g
     return sorted(merged.values(), key=lambda g: g.start)
