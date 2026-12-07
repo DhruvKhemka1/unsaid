@@ -337,6 +337,13 @@ def test_site_build_has_page_and_browser_engine_files(tmp_path):
         assert (out / "py" / "unsaid" / f).exists()
         assert f'"{f}"' in page  # the page's file list matches the build
     assert (out / "favicon.svg").exists() and (out / ".nojekyll").exists()
+    # the page is stamped with a build hash so cached analyzer files can't go stale
+    assert 'const BUILD = "dev"' not in page
+    import re
+    stamp = re.search(r'const BUILD = "([0-9a-f]{12})"', page)
+    assert stamp, "build hash missing"
+    out2 = mod.build(tmp_path / "site2")
+    assert stamp.group(1) in (out2 / "index.html").read_text()  # same files, same stamp
 
 
 def test_browser_engine_modules_import_nothing_unavailable():

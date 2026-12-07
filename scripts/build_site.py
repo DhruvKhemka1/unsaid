@@ -9,6 +9,7 @@ with Pyodide.
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 import sys
 from pathlib import Path
@@ -22,10 +23,20 @@ def build(out: Path) -> Path:
     if out.exists():
         shutil.rmtree(out)
     (out / "py" / "unsaid").mkdir(parents=True)
-    for f in ("index.html", "logo.svg", "favicon.svg"):
-        shutil.copy(ROOT / "unsaid" / "web" / f, out / f)
+    digest = hashlib.sha256()
     for f in PY_FILES:
         shutil.copy(ROOT / "unsaid" / f, out / "py" / "unsaid" / f)
+        digest.update((ROOT / "unsaid" / f).read_bytes())
+    for f in ("logo.svg", "favicon.svg"):
+        shutil.copy(ROOT / "unsaid" / "web" / f, out / f)
+    # Stamp the page with this build, so it always loads these exact Python files
+    # (GitHub Pages lets browsers cache files for 10 minutes).
+    page = (ROOT / "unsaid" / "web" / "index.html").read_text(encoding="utf-8")
+    marker = 'const BUILD = "dev";'
+    if marker not in page:
+        raise SystemExit("build_site: BUILD marker missing from index.html")
+    page = page.replace(marker, f'const BUILD = "{digest.hexdigest()[:12]}";')
+    (out / "index.html").write_text(page, encoding="utf-8")
     (out / ".nojekyll").touch()
     return out
 

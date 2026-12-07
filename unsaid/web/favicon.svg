@@ -1,6 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="unsaid logo">
   <title>unsaid</title>
-  <path d="M14 8H50A10 10 0 0 1 60 18V40A10 10 0 0 1 50 50H29L17 59V50H14A10 10 0 0 1 4 40V18A10 10 0 0 1 14 8Z" fill="#1f1a17"/>
-  <path d="M21 18H16V40H21M43 18H48V40H43" fill="none" stroke="#f7f3ec" stroke-width="4" stroke-linejoin="round"/>
-  <g fill="#f0682a"><circle cx="25.5" cy="29" r="2.8"/><circle cx="32" cy="29" r="2.8"/><circle cx="38.5" cy="29" r="2.8"/></g>
+  <style>
+    .solid { fill: #15120f; } .ring { stroke: #e0531d; }
+    @media (prefers-color-scheme: dark) { .solid { fill: #efe9de; } .ring { stroke: #ff7a45; } }
+  </style>
+  <!-- solid ring: dashes blur at favicon sizes -->
+  <circle class="ring" cx="32" cy="16" r="9" fill="none" stroke-width="7"/>
+  <circle class="solid" cx="15" cy="46" r="11.5"/>
+  <circle class="solid" cx="49" cy="46" r="11.5"/>
 </svg>

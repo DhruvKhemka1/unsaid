@@ -1,4 +1,4 @@
-<p align="center"><img src="unsaid/web/logo.svg" width="96" alt="unsaid logo: a speech bubble containing [...]"></p>
+<p align="center"><img src="unsaid/web/logo.svg" width="96" alt="unsaid logo: a therefore sign whose top dot is hollow, a conclusion missing a premise"></p>
 
 # unsaid
 

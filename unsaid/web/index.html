@@ -4,30 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>unsaid</title>
-<meta name="description" content="Find the context a message relies on but doesn't say, and the questions that recover it. Type or speak a message to try it.">
+<meta name="description" content="Find the context a message relies on but doesn't say, and check whether its conclusion actually follows. Type or speak a message to try it.">
 <meta property="og:title" content="unsaid: hear what your message leaves out">
-<meta property="og:description" content="Find the context a message relies on but doesn't say, and the questions that recover it.">
+<meta property="og:description" content="Find the context a message relies on but doesn't say, and check whether its conclusion actually follows.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
+  /* ---------- tokens: an editor's proof sheet ---------- */
   :root {
-    --paper: #f7f3ec; --card: #fffdf9; --ink: #1f1a17; --ink-2: #4a423c; --muted: #7a7068; --line: #e7dfd3;
-    --accent: #d9480f; --accent-soft: #fde8dc;
-    --back-reference: #a21caf; --unresolved-reference: #b45309; --vague-object: #0e7490;
-    --hidden-details: #1d4ed8; --fuzzy: #15803d;
-    --good: #15803d; --ok: #b45309; --bad: #c2410c;
+    --paper: #f3efe6; --sheet: #fbf9f4; --ink: #15120f; --ink-2: #463f38; --muted: #7d746a;
+    --rule: #ddd5c7; --rule-2: #e9e3d7;
+    --accent: #e0531d; --accent-ink: #b83f10; --accent-soft: #fbe3d6;
+    --back-reference: #a12aa6; --unresolved-reference: #b26a00; --vague-object: #0b7488;
+    --hidden-details: #2a4fd1; --fuzzy: #2a7d3c;
+    --good: #2a7d3c; --ok: #b26a00; --bad: #c8361a;
     --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
     --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --shadow: 0 1px 2px rgba(31, 26, 23, .04), 0 8px 28px rgba(31, 26, 23, .07);
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --lift: 0 1px 0 rgba(21, 18, 15, .04), 0 18px 40px -24px rgba(21, 18, 15, .28);
+    --radius: 6px;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --paper: #151210; --card: #1e1a17; --ink: #f2ece4; --ink-2: #cfc6bc; --muted: #9c928a; --line: #332d28;
-      --accent: #fb7a3c; --accent-soft: #3a2116;
-      --back-reference: #e879f9; --unresolved-reference: #fbbf24; --vague-object: #22d3ee;
-      --hidden-details: #93c5fd; --fuzzy: #4ade80;
-      --good: #4ade80; --ok: #fbbf24; --bad: #fb923c;
-      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .35);
+      --paper: #11100e; --sheet: #1a1815; --ink: #efe9de; --ink-2: #cdc4b8; --muted: #958b80;
+      --rule: #34302a; --rule-2: #26231f;
+      --accent: #ff7a45; --accent-ink: #ff9a6e; --accent-soft: #3b2117;
+      --back-reference: #e58ae8; --unresolved-reference: #f3b54a; --vague-object: #4fd1e3;
+      --hidden-details: #9db4ff; --fuzzy: #7fd88f;
+      --good: #7fd88f; --ok: #f3b54a; --bad: #ff8466;
+      --lift: 0 1px 0 rgba(0, 0, 0, .3), 0 18px 40px -20px rgba(0, 0, 0, .7);
     }
   }
   * { box-sizing: border-box; }
@@ -37,187 +41,267 @@
   body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--sans);
          -webkit-font-smoothing: antialiased; }
   a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-  code { font-family: var(--mono); font-size: .9em; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  code { font-family: var(--mono); font-size: .88em; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+  @media (max-width: 640px) { .wrap { padding: 0 18px; } }
+  ::selection { background: var(--accent-soft); }
 
-  /* header */
-  header { padding: 22px 0; }
-  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  /* mono labels, the "proof marks" of the page */
+  .tag, .label, h3, .eyebrow { font: 500 11.5px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .tag b { color: var(--accent); font-weight: 600; }
+
+  /* ---------- header ---------- */
+  header.top { border-bottom: 1px solid var(--rule); }
+  header .bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-top: 18px; padding-bottom: 16px; }
+  .brandcol { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
   .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
-  .brand svg { width: 34px; height: 34px; }
-  .wordmark { font: 600 24px/1 var(--serif); letter-spacing: -.01em; }
-  nav { display: flex; gap: 22px; font-size: 15px; color: var(--ink-2); }
-  nav a { text-decoration: none; white-space: nowrap; }
-  nav a:hover { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); }
-  @media (max-width: 640px) { nav .hide-sm { display: none; } nav { gap: 16px; } }
+  .brand svg { width: 32px; height: 32px; }
+  .wordmark { font: 600 27px/1 var(--serif); letter-spacing: -.02em; }
+  .mark .solid { fill: var(--ink); } .mark .ring { stroke: var(--accent); }
+  /* "un" in outline: what's unsaid is only sketched in */
+  .wordmark .un { color: transparent; -webkit-text-stroke: 1px var(--ink); }
+  nav { display: flex; gap: 4px; padding-top: 2px; }
+  nav a { text-decoration: none; white-space: nowrap; font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+          color: var(--ink-2); padding: 7px 10px; border-radius: 4px; }
+  nav a:hover { color: var(--ink); background: var(--rule-2); }
+  @media (max-width: 640px) { nav .hide-sm { display: none; } }
 
-  /* logo colors follow the theme */
-  .mark .bubble { fill: var(--ink); } .mark .brackets { stroke: var(--paper); } .mark .dots { fill: var(--accent); }
+  /* the Predicates / Conclusion switch */
+  .modeswitch { display: inline-flex; align-items: center; gap: 10px; user-select: none;
+                font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .modeswitch .lbl { cursor: pointer; transition: color .15s; }
+  .modeswitch .lbl.on { color: var(--ink); }
+  .switch { position: relative; width: 44px; height: 24px; border-radius: 999px; border: 1.5px solid var(--ink); padding: 0;
+            cursor: pointer; background: var(--sheet); transition: background .2s; flex: none; }
+  .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+  .switch .knob { position: absolute; top: 2.5px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+                  background: var(--ink); transition: transform .2s, background .2s; }
+  .switch[aria-checked="true"] .knob { transform: translateX(19px); background: var(--sheet); }
+  @media (prefers-reduced-motion: reduce) { .switch, .switch .knob { transition: none; } }
 
-  /* hero */
-  .hero { padding-top: 48px; padding-bottom: 28px; text-align: center; }
-  .eyebrow { display: inline-block; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent);
-             font-weight: 600; margin-bottom: 14px; }
-  h1 { font: 500 clamp(38px, 6vw, 64px)/1.05 var(--serif); letter-spacing: -.025em; margin: 0 auto 18px; max-width: 14ch; }
+  /* ---------- hero ---------- */
+  .hero { padding-top: 56px; padding-bottom: 36px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px 56px; align-items: end; }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding-top: 36px; padding-bottom: 26px; } }
+  h1 { font: 400 clamp(44px, 7.2vw, 92px)/.98 var(--serif); letter-spacing: -.035em; margin: 0; }
   h1 em { font-style: italic; color: var(--accent); }
-  .sub { font-size: 19px; color: var(--ink-2); max-width: 58ch; margin: 0 auto; }
+  h1 .br { color: var(--accent); font-weight: 300; font-family: var(--sans); letter-spacing: 0; margin: 0 .04em; }
+  .sub { font-size: 18px; line-height: 1.55; color: var(--ink-2); margin: 0 0 8px; max-width: 44ch; }
+  .sub-wrap { border-left: 2px solid var(--accent); padding-left: 18px; }
+  .sub-wrap .eyebrow { display: block; margin-bottom: 10px; color: var(--accent-ink); }
 
-  /* the tool */
-  .tool { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
-          padding: 22px; margin: 30px auto 0; max-width: 860px; text-align: left; }
-  textarea { width: 100%; min-height: 96px; resize: vertical; border: 1px solid var(--line); border-radius: 12px;
-             padding: 14px 16px; font: 18px/1.5 var(--sans); background: var(--paper); color: inherit; }
-  textarea:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* ---------- the workbench ---------- */
+  .bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 22px; align-items: start; }
+  @media (max-width: 960px) { .bench { grid-template-columns: 1fr; } }
+  .sheet, .card { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--lift); }
+  .compose { padding: 18px 20px 20px; position: sticky; top: 16px; }
+  @media (max-width: 960px) { .compose { position: static; } }
+  .sheet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+
+  /* a legal pad: ruled lines and a red margin */
+  textarea { width: 100%; resize: vertical; color: inherit; border: 1px solid var(--rule); border-radius: 4px; }
+  #msg { min-height: 160px; padding: 6px 14px 6px 52px; font: 21px/32px var(--serif);
+         background-color: var(--sheet);
+         background-image:
+           linear-gradient(90deg, transparent 38px, color-mix(in srgb, var(--accent) 55%, transparent) 38px,
+                           color-mix(in srgb, var(--accent) 55%, transparent) 39.5px, transparent 39.5px),
+           repeating-linear-gradient(180deg, transparent 0 31px, var(--rule-2) 31px 32px);
+         background-position: 0 0, 0 6px; background-attachment: local; }
+  textarea:focus, input:focus, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--card);
-         color: inherit; border-radius: 999px; padding: 8px 16px; font: 500 15px var(--sans); cursor: pointer; }
-  .btn:hover:not(:disabled) { border-color: var(--muted); }
-  .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .mic .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--ink); background: transparent;
+         color: inherit; border-radius: 4px; padding: 7px 14px; font: 500 12.5px var(--mono); letter-spacing: .06em;
+         text-transform: uppercase; cursor: pointer; }
+  .btn:hover:not(:disabled) { background: var(--ink); color: var(--sheet); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.primary { background: var(--ink); color: var(--sheet); }
+  .btn.primary:hover { background: var(--accent); border-color: var(--accent); }
+  .mic .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
   .mic[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
   .mic[aria-pressed="true"] .dot { animation: pulse 1s ease-in-out infinite; }
-  @keyframes pulse { 50% { transform: scale(1.6); opacity: .45; } }
+  @keyframes pulse { 50% { transform: scale(1.7); opacity: .4; } }
   @media (prefers-reduced-motion: reduce) { .mic[aria-pressed="true"] .dot { animation: none; } }
-  .status { color: var(--muted); font-size: 14px; }
-  .controls { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 16px; align-items: center; }
-  .label { font-size: 13px; color: var(--muted); margin-right: 8px; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--paper); }
-  .seg button { border: 0; background: transparent; color: var(--ink-2); padding: 5px 13px; font: 500 14px var(--sans);
-                cursor: pointer; border-radius: 999px; }
-  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .status { color: var(--muted); font-size: 13.5px; }
+  .controls { display: grid; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--rule); }
+  .controls > div { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .controls .label { min-width: 132px; }
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
+  .seg button { border: 0; border-right: 1px solid var(--rule); background: transparent; color: var(--ink-2); padding: 5px 12px;
+                font: 14px var(--sans); cursor: pointer; }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
   details { margin-top: 14px; font-size: 14px; color: var(--ink-2); }
   summary { cursor: pointer; }
-  details textarea { min-height: 64px; margin-top: 8px; font-size: 15px; }
-  .examples { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .chip { border: 1px dashed var(--line); background: transparent; color: var(--ink-2); border-radius: 999px;
-          padding: 4px 12px; font: 13px var(--sans); cursor: pointer; }
-  .chip:hover { color: var(--ink); border-color: var(--muted); border-style: solid; }
+  details textarea { min-height: 70px; margin-top: 8px; padding: 10px 12px; font: 15px/1.5 var(--sans); background: var(--paper); }
+  .examples { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .examples .label { margin-right: 4px; }
+  .chip { border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2); border-radius: 3px;
+          padding: 3px 9px; font: italic 14px var(--serif); cursor: pointer; text-align: left; }
+  .chip:hover { color: var(--ink); border-color: var(--ink); }
 
-  /* results */
-  .results { max-width: 860px; margin: 18px auto 0; text-align: left; display: grid; gap: 16px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); }
+  /* ---------- the reading (results) ---------- */
+  .reading { display: grid; gap: 18px; min-width: 0; }
+  .card { padding: 22px 24px; }
   .card:empty { display: none; }
-  .marked { font: 22px/1.75 var(--serif); }
-  mark { color: inherit; background: color-mix(in srgb, currentColor 13%, transparent);
-         border-bottom: 2px solid currentColor; padding: 1px 2px; border-radius: 3px; }
+  .marked { font: 23px/1.8 var(--serif); }
+  mark { color: inherit; background: color-mix(in srgb, currentColor 12%, transparent);
+         box-shadow: inset 0 -2px 0 currentColor; padding: 1px 2px; border-radius: 2px; }
   mark span { color: var(--ink); }
-  .score { display: flex; align-items: center; gap: 16px; margin: 20px 0 4px; }
-  .num { font: 600 34px/1 var(--serif); font-variant-numeric: tabular-nums; min-width: 72px; }
-  .num small { font-size: 15px; color: var(--muted); font-weight: 400; }
-  .meter { flex: 1; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
-  .meter > div { height: 100%; border-radius: 99px; transition: width .3s ease; }
-  .verdict { font-size: 14px; color: var(--muted); min-width: 110px; text-align: right; }
-  h3 { font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 26px 0 12px; }
+  mark sup { font: 600 10.5px var(--mono); color: currentColor; margin-left: 2px; vertical-align: super; line-height: 0; }
+  .score { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; align-items: center; margin: 22px 0 2px;
+           padding-top: 18px; border-top: 1px solid var(--rule); }
+  .num { font: 400 52px/1 var(--serif); letter-spacing: -.03em; font-variant-numeric: tabular-nums; grid-row: span 2; }
+  .num small { font: 500 12px var(--mono); color: var(--muted); letter-spacing: .06em; margin-left: 4px; }
+  .verdict { font: 500 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+  .meter { height: 10px; background: var(--rule-2); position: relative; overflow: hidden; border-radius: 1px; }
+  .meter::after { content: ""; position: absolute; inset: 0;
+                  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--sheet) calc(10% - 2px) 10%); }
+  .meter > div { height: 100%; transition: width .3s ease; }
+  h3 { margin: 28px 0 12px; display: flex; align-items: center; gap: 10px; }
+  h3::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
   .card > h3:first-child { margin-top: 0; }
-  ul.gaps { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-  ul.gaps li { border-left: 3px solid currentColor; padding: 2px 0 2px 14px; }
-  .phrase { font-weight: 600; color: var(--ink); }
-  .cat { font-size: 12px; margin-left: 8px; }
-  .missing { color: var(--ink-2); font-size: 14px; }
-  ol.qs { padding-left: 22px; margin: 0; display: grid; gap: 14px; }
-  ol.qs li::marker { color: var(--accent); font-weight: 600; }
-  ol.qs input { display: block; width: 100%; margin-top: 6px; padding: 9px 12px; border: 1px solid var(--line);
-                border-radius: 10px; font: 15px var(--sans); background: var(--paper); color: inherit; }
-  .clarified, .rewrite { margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: var(--paper);
-                         border: 1px dashed var(--line); font: 18px/1.6 var(--serif); }
+  ul.gaps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  ul.gaps li { display: grid; grid-template-columns: 24px 1fr; gap: 0 12px; }
+  ul.gaps .n { width: 22px; height: 22px; border: 1.5px solid currentColor; border-radius: 50%;
+               display: grid; place-items: center; font: 600 11px var(--mono); margin-top: 2px; }
+  .phrase { font: 600 17px var(--serif); color: var(--ink); }
+  .cat { margin-left: 6px; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+  .missing { color: var(--ink-2); font-size: 14.5px; }
+  ol.qs { padding-left: 0; margin: 0; display: grid; gap: 14px; list-style: none; counter-reset: q; }
+  ol.qs li { counter-increment: q; padding-left: 34px; position: relative; font: 17px/1.5 var(--serif); }
+  ol.qs li::before { content: "Q" counter(q); position: absolute; left: 0; top: 3px; font: 600 11px var(--mono); color: var(--accent); }
+  ol.qs input { display: block; width: 100%; margin-top: 8px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--rule);
+                border-radius: 0; font: 15px var(--sans); background: transparent; color: inherit; }
+  ol.qs input:focus { outline: 0; border-bottom: 2px solid var(--accent); }
+  .clarified, .rewrite { margin-top: 14px; padding: 14px 16px; border-radius: 4px; background: var(--paper);
+                         border-left: 3px solid var(--good); font: 19px/1.6 var(--serif); }
+  .clarified .label { display: block; margin-bottom: 6px; }
+  .rewrite { border-left-color: var(--accent); }
   .rewrite b { color: var(--accent); font-weight: 600; }
-  .feedback { font: 20px/1.5 var(--serif); margin: 0 0 16px; }
+  .feedback { font: 21px/1.5 var(--serif); margin: 0 0 16px; }
   .fine { color: var(--muted); font-size: 14px; margin: 18px 0 0; }
-  .empty { color: var(--good); font-weight: 500; }
+  .empty { color: var(--good); font: italic 19px var(--serif); }
   .err { color: var(--bad); }
   .stale { opacity: .5; }
-  .loading { color: var(--muted); margin: 0; }
-  header .wrap { align-items: flex-start; }
-  .brandcol { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-  .modeswitch { display: inline-flex; align-items: center; gap: 10px; font: 500 14px var(--sans); color: var(--muted);
-                user-select: none; }
-  .modeswitch .lbl { cursor: pointer; transition: color .15s; }
-  .modeswitch .lbl.on { color: var(--ink); font-weight: 600; }
-  .switch { position: relative; width: 46px; height: 26px; border-radius: 999px; border: 0; padding: 0; cursor: pointer;
-            background: var(--line); transition: background .2s; flex: none; }
-  .switch[aria-checked="true"] { background: var(--accent); }
-  .switch .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
-                  background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
-  .switch[aria-checked="true"] .knob { transform: translateX(20px); }
-  @media (prefers-reduced-motion: reduce) { .switch, .switch .knob { transition: none; } }
-  nav { padding-top: 6px; }
+  .loading { color: var(--muted); margin: 0; font: italic 17px var(--serif); }
   body.logic .clarity-only { display: none; }
-  .atoms { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-  .atom { display: flex; gap: 10px; align-items: baseline; border: 1px solid var(--line); border-radius: 10px;
-          padding: 8px 12px; background: var(--paper); font-size: 15px; }
-  .atom b, .tf b { font: 600 13px var(--mono); }
+
+  /* logic mode */
+  .atoms { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+  .atom { display: flex; gap: 10px; align-items: baseline; border: 1px solid var(--rule); border-radius: 4px;
+          padding: 8px 12px; background: var(--paper); font: 16px var(--serif); }
+  .atom b, .tf b { font: 600 12px var(--mono); }
   .atom b { color: var(--accent); }
-  code.f { font: 500 14px var(--mono); background: var(--paper); border: 1px solid var(--line); border-radius: 6px;
+  code.f { font: 500 13.5px var(--mono); background: var(--paper); border: 1px solid var(--rule); border-radius: 3px;
            padding: 1px 7px; white-space: nowrap; }
   ul.said { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
   ul.said li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
   ul.said .q { color: var(--ink-2); font: italic 16px var(--serif); }
-  ul.said .why { color: var(--muted); font-size: 13px; flex-basis: 100%; padding-left: 4px; }
-  .concl { border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 12px; padding: 14px 16px;
-           margin-top: 12px; background: var(--paper); }
-  .concl.v-follows { border-left-color: var(--good); }
-  .concl.v-not, .concl.v-contra { border-left-color: var(--bad); }
-  .concl.v-premises { border-left-color: var(--ok); }
-  .concl .head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font: 19px/1.4 var(--serif); }
-  .pill { font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: .06em; border-radius: 999px; padding: 3px 10px; }
-  .v-follows .pill { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
-  .v-not .pill, .v-contra .pill { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
-  .v-premises .pill { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
-  .concl h4 { margin: 14px 0 6px; font: 600 13px var(--sans); color: var(--ink-2); }
+  .concl { border: 1px solid var(--rule); border-radius: 4px; padding: 16px 18px; margin-top: 14px; background: var(--paper);
+           position: relative; }
+  .concl .head { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; font: 19px/1.4 var(--serif); }
+  .pill, .stamp { font: 700 11.5px var(--mono); text-transform: uppercase; letter-spacing: .12em; border: 2px solid currentColor;
+                  border-radius: 3px; padding: 3px 8px; transform: rotate(-2deg); display: inline-block; white-space: nowrap; }
+  .v-follows .pill { color: var(--good); }
+  .v-not .pill, .v-contra .pill { color: var(--bad); }
+  .v-premises .pill { color: var(--ok); }
+  .concl h4 { margin: 16px 0 8px; font: 500 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
   .world { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tf { display: inline-flex; gap: 6px; align-items: baseline; border-radius: 8px; padding: 3px 9px; font-size: 14px; }
-  .tf.t { background: color-mix(in srgb, var(--good) 15%, transparent); }
-  .tf.f { background: color-mix(in srgb, var(--bad) 15%, transparent); }
-  .tf .v { font: 600 11px var(--sans); letter-spacing: .05em; }
+  .tf { display: inline-flex; gap: 6px; align-items: baseline; border-radius: 3px; padding: 3px 9px; font-size: 14px;
+        border: 1px solid transparent; }
+  .tf.t { background: color-mix(in srgb, var(--good) 13%, transparent); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
+  .tf.f { background: color-mix(in srgb, var(--bad) 13%, transparent); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+  .tf .v { font: 700 10.5px var(--mono); letter-spacing: .06em; }
   .tf.t .v { color: var(--good); } .tf.f .v { color: var(--bad); }
   ul.flaws { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; color: var(--ink-2); }
   ul.flaws b { color: var(--ink); }
-  .alt { color: var(--muted); font-size: 13px; margin: 6px 0 2px; }
-  details.lean { margin-top: 18px; }
+  .alt { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 8px 0 4px; }
+  details.lean { margin-top: 20px; border-top: 1px solid var(--rule); padding-top: 14px; }
+  details.lean summary { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
   details.lean pre { margin-top: 10px; max-height: 360px; overflow: auto; white-space: pre; }
   .lean-ok { color: var(--good); } .lean-bad { color: var(--bad); }
   .back-reference { color: var(--back-reference); } .unresolved-reference { color: var(--unresolved-reference); }
   .vague-object { color: var(--vague-object); } .hidden-details { color: var(--hidden-details); }
   .fuzzy { color: var(--fuzzy); }
 
-  /* sections */
-  section.block { padding-top: 84px; }
-  h2 { font: 500 clamp(28px, 4vw, 38px)/1.15 var(--serif); letter-spacing: -.02em; margin: 0 0 14px; }
-  .lead { color: var(--ink-2); font-size: 18px; max-width: 62ch; margin: 0 0 28px; }
-  blockquote { margin: 0; padding: 28px 30px; background: var(--card); border: 1px solid var(--line); border-radius: 18px;
-               font: italic 26px/1.5 var(--serif); box-shadow: var(--shadow); }
-  blockquote .gap { font-style: normal; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 4px; }
-  .story { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; }
-  .story p { color: var(--ink-2); font-size: 17px; }
-  @media (max-width: 800px) { .story { grid-template-columns: 1fr; gap: 24px; } }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 14px; }
-  .kind { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; border-top: 4px solid currentColor; }
-  .kind h4 { margin: 0 0 4px; font: 600 16px var(--sans); color: var(--ink); }
-  .kind .eg { font: italic 15px/1.5 var(--serif); color: currentColor; margin: 0 0 8px; }
-  .kind p { margin: 0; font-size: 14px; color: var(--ink-2); }
-  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-  .setting { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
-  .setting h4 { margin: 0 0 6px; font: 500 21px var(--serif); }
+  /* ---------- editorial sections ---------- */
+  section.block { padding-top: 110px; }
+  @media (max-width: 640px) { section.block { padding-top: 76px; } }
+  .sec-head { display: grid; grid-template-columns: 120px 1fr; gap: 8px 24px; margin-bottom: 34px; padding-top: 18px;
+              border-top: 1.5px solid var(--ink); }
+  @media (max-width: 760px) { .sec-head { grid-template-columns: 1fr; } }
+  .sec-head .tag { padding-top: 10px; }
+  h2 { font: 400 clamp(32px, 4.6vw, 52px)/1.05 var(--serif); letter-spacing: -.03em; margin: 0 0 14px; }
+  h2 em { color: var(--accent); }
+  .lead { color: var(--ink-2); font-size: 18px; max-width: 60ch; margin: 0; }
+
+  .story { display: grid; grid-template-columns: 1.3fr 1fr; gap: 44px; align-items: start; }
+  @media (max-width: 860px) { .story { grid-template-columns: 1fr; gap: 26px; } }
+  blockquote { margin: 0; font: italic clamp(26px, 3.2vw, 36px)/1.45 var(--serif); letter-spacing: -.01em; }
+  blockquote .gap { font-style: normal; color: var(--accent); }
+  blockquote .gap::before { content: "["; font-family: var(--sans); font-weight: 300; }
+  blockquote .gap::after { content: "]"; font-family: var(--sans); font-weight: 300; }
+  .story p { color: var(--ink-2); font-size: 17px; margin: 0 0 14px; }
+  .story cite { display: block; margin-top: 16px; font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+                color: var(--muted); font-style: normal; }
+
+  .legend { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
+  @media (max-width: 960px) { .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .legend { grid-template-columns: 1fr; } }
+  .kind { padding: 20px 20px 22px 0; border-bottom: 1px solid var(--rule); }
+  .kind + .kind { padding-left: 20px; border-left: 1px solid var(--rule); }
+  @media (max-width: 960px) { .kind, .kind + .kind { padding: 18px 16px 20px 0; border-left: 0; } }
+  .kind .k { font: 600 11px var(--mono); letter-spacing: .1em; }
+  .kind h4 { margin: 8px 0 8px; font: 600 16px var(--sans); color: var(--ink); }
+  .kind p.eg { font: italic 17px/1.5 var(--serif); margin: 0 0 8px; color: inherit; }
+  .kind .eg span { box-shadow: inset 0 -2px 0 currentColor; background: color-mix(in srgb, currentColor 12%, transparent); padding: 0 2px; }
+  .kind p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+
+  .two { display: grid; grid-template-columns: 1fr 1.05fr; gap: 44px; align-items: center; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; gap: 28px; } }
+  .two .lead + .lead { margin-top: 14px; }
+  figure.proof { margin: 0; background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius);
+                 box-shadow: var(--lift); padding: 22px 24px; position: relative; }
+  .proof .said-line { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 8px 0; font: 18px var(--serif); }
+  .proof .said-line .ix { font: 600 11px var(--mono); color: var(--muted); min-width: 22px; }
+  .proof hr { border: 0; border-top: 1.5px solid var(--ink); margin: 8px 0 8px 32px; }
+  .proof .therefore { font: italic 20px var(--serif); }
+  .proof .stamp { margin-left: auto; color: var(--bad); font-size: 13px; padding: 5px 10px; transform: rotate(-6deg);
+                  font-style: normal; }
+  .proof figcaption { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--rule); font-size: 14.5px; color: var(--ink-2); }
+  .proof figcaption .label { display: block; margin-bottom: 6px; }
+
+  .settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--rule); }
+  @media (max-width: 760px) { .settings { grid-template-columns: 1fr; } }
+  .setting { padding: 20px 22px 22px 0; border-bottom: 1px solid var(--rule); }
+  .setting + .setting { padding-left: 22px; border-left: 1px solid var(--rule); }
+  @media (max-width: 760px) { .setting + .setting { padding-left: 0; border-left: 0; } }
+  .setting h4 { margin: 6px 0 6px; font: 400 26px var(--serif); letter-spacing: -.01em; }
   .setting p { margin: 0; color: var(--ink-2); font-size: 15px; }
-  pre { background: #1f1a17; color: #f2ece4; border-radius: 14px; padding: 18px 20px; overflow-x: auto;
-        font: 14px/1.65 var(--mono); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  pre .c { color: #a59a90; }
-  .uses { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px 18px; }
+  .weight { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+
+  pre { background: #15120f; color: #efe9de; border-radius: 4px; padding: 18px 20px; overflow-x: auto;
+        font: 13.5px/1.7 var(--mono); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #2c2823; }
+  pre .c { color: #9a8f83; }
+  pre .p { color: #ff7a45; user-select: none; }
+  .uses { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 26px 20px; }
   .uses > div { min-width: 0; }
   .uses > .wide { grid-column: 1 / -1; }
-  .uses h4 { margin: 0 0 10px; font: 600 15px var(--sans); }
-  .uses p { color: var(--ink-2); font-size: 15px; margin: 10px 0 0; }
-  footer { margin-top: 96px; padding: 30px 0 46px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
-  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 26px; justify-content: space-between; }
-  footer p { margin: 0; max-width: 62ch; }
+  .uses h4 { margin: 0 0 10px; font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+  .uses p { color: var(--ink-2); font-size: 15px; margin: 10px 0 0; max-width: 70ch; }
+
+  footer { margin-top: 120px; padding: 28px 0 44px; border-top: 1.5px solid var(--ink); color: var(--muted); font-size: 14px; }
+  footer .wrap { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px 40px; }
+  @media (max-width: 760px) { footer .wrap { grid-template-columns: 1fr; } }
+  footer p { margin: 0; }
+  footer .sig { display: flex; align-items: center; gap: 10px; color: var(--ink-2); }
+  footer .sig svg { width: 22px; height: 22px; flex: none; }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
+<header class="top">
+  <div class="wrap bar">
     <div class="brandcol">
-    <a class="brand" href="#top" aria-label="unsaid home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path class="bubble" d="M14 8H50A10 10 0 0 1 60 18V40A10 10 0 0 1 50 50H29L17 59V50H14A10 10 0 0 1 4 40V18A10 10 0 0 1 14 8Z"/><path class="brackets" d="M21 18H16V40H21M43 18H48V40H43" fill="none" stroke-width="4" stroke-linejoin="round"/><g class="dots"><circle cx="25.5" cy="29" r="2.8"/><circle cx="32" cy="29" r="2.8"/><circle cx="38.5" cy="29" r="2.8"/></g></svg><span class="wordmark">unsaid</span></a>
+      <a class="brand" href="#top" aria-label="unsaid home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring" cx="32" cy="17" r="8" fill="none" stroke-width="5" pathLength="48" stroke-dasharray="4.5 3.5" stroke-dashoffset="2.25"/><circle class="solid" cx="16" cy="45" r="10"/><circle class="solid" cx="48" cy="45" r="10"/></svg><span class="wordmark"><span class="un">un</span>said</span></a>
       <div class="modeswitch">
         <span class="lbl on" data-mode="clarity" id="lblPredicates">Predicates</span>
         <button class="switch" id="modeSwitch" role="switch" aria-checked="false"
@@ -235,12 +319,17 @@
 </header>
 
 <main id="top">
-  <div class="wrap hero" id="try">
-    <span class="eyebrow">Say it so they can help</span>
-    <h1>Hear what your message <em>leaves out</em>.</h1>
-    <p class="sub" id="sub">Type or speak a message. unsaid marks the words that lean on context only you have, and suggests the questions that would fill it in.</p>
+  <section class="wrap hero" id="try">
+    <h1 id="headline">Hear what your message <span class="br">[</span><em>leaves out</em><span class="br">]</span></h1>
+    <div class="sub-wrap">
+      <span class="eyebrow" id="eyebrow">Say it so they can help</span>
+      <p class="sub" id="sub">Type or speak a message. unsaid marks the words that lean on context only you have, and suggests the questions that would fill it in.</p>
+    </div>
+  </section>
 
-    <div class="tool">
+  <section class="wrap bench" aria-label="Try unsaid">
+    <div class="sheet compose">
+      <div class="sheet-head"><span class="tag" id="composeTag"><b>¶</b> Your message</span></div>
       <textarea id="msg" aria-label="Message" placeholder="Type, paste, or press Speak and say it, e.g. “I installed it as you said but it doesn't work”"></textarea>
       <div class="row">
         <button class="btn mic" id="mic" aria-pressed="false"><span class="dot"></span><span id="micLabel">Speak</span></button>
@@ -265,59 +354,81 @@
         <summary>Add the earlier conversation (optional)</summary>
         <textarea id="ctx" aria-label="Earlier conversation" placeholder="Anything the listener has already seen. Names here count as already said."></textarea>
       </details>
-      <div class="examples"><span class="label">Try:</span><span id="examples" style="display:contents"></span></div>
+      <div class="examples"><span class="label">Try</span><span id="examples" style="display:contents"></span></div>
     </div>
 
-    <div class="results">
+    <div class="reading results">
       <div class="card" id="claude" aria-live="polite"></div>
       <div class="card" id="result" aria-live="polite"></div>
     </div>
-  </div>
+  </section>
 
   <section class="block wrap" id="story">
+    <div class="sec-head"><span class="tag"><b>01</b> Origin</span><h2>The sentence that started it</h2></div>
     <div class="story">
       <blockquote>“I installed <span class="gap">it</span> <span class="gap">as you said</span>, and texted <span class="gap">it</span> to do <span class="gap">the legal thing</span> but <span class="gap">it</span> <span class="gap">doesn't work</span>.”</blockquote>
       <div>
-        <h2>The sentence that started it</h2>
         <p>A mom on the phone, asking for help. She knew which app, which phone, what she typed and what “the legal thing” was. None of it made it into the sentence.</p>
         <p>Everyone talks this way. Once you know something well, you forget the listener doesn't. It derails family tech support, customer service, and every chat with an AI that can't see your screen.</p>
+        <cite>Six gaps in one sentence</cite>
       </div>
     </div>
   </section>
 
   <section class="block wrap" id="how">
-    <h2>Five ways context goes missing</h2>
-    <p class="lead">Each highlight color is one small, readable rule. Nothing is a black box: every flag says what's missing and what to ask.</p>
-    <div class="grid">
-      <div class="kind back-reference"><h4>Back-reference</h4><p class="eg">“as you said”, “same as last time”</p><p>Points to a conversation the listener may not remember, or never saw.</p></div>
-      <div class="kind unresolved-reference"><h4>Unclear reference</h4><p class="eg">“it”, “they”, “there”</p><p>The speaker knows what it means. The sentence never says.</p></div>
-      <div class="kind vague-object"><h4>Vague object</h4><p class="eg">“the app”, “the legal thing”</p><p>Names a category, not the actual thing.</p></div>
-      <div class="kind hidden-details"><h4>Hidden details</h4><p class="eg">“installed”, “paid”, “texted”</p><p>Reports an action but skips how, where and which.</p></div>
-      <div class="kind fuzzy"><h4>Fuzzy</h4><p class="eg">“doesn't work”, “later”</p><p>A judgement where an observation would help.</p></div>
+    <div class="sec-head"><span class="tag"><b>02</b> Predicates</span>
+      <div><h2>Five ways context goes missing</h2>
+      <p class="lead">Each mark is one small, readable rule. Nothing is a black box: every flag says what's missing and what to ask.</p></div></div>
+    <div class="legend">
+      <div class="kind back-reference"><span class="k">Mark 1</span><h4>Back-reference</h4><p class="eg"><span>as you said</span>, <span>same as last time</span></p><p>Points to a conversation the listener may not remember, or never saw.</p></div>
+      <div class="kind unresolved-reference"><span class="k">Mark 2</span><h4>Unclear reference</h4><p class="eg"><span>it</span>, <span>they</span>, <span>there</span></p><p>The speaker knows what it means. The sentence never says.</p></div>
+      <div class="kind vague-object"><span class="k">Mark 3</span><h4>Vague object</h4><p class="eg"><span>the app</span>, <span>the legal thing</span></p><p>Names a category, not the actual thing.</p></div>
+      <div class="kind hidden-details"><span class="k">Mark 4</span><h4>Hidden details</h4><p class="eg"><span>installed</span>, <span>paid</span>, <span>texted</span></p><p>Reports an action but skips how, where and which.</p></div>
+      <div class="kind fuzzy"><span class="k">Mark 5</span><h4>Fuzzy</h4><p class="eg"><span>doesn't work</span>, <span>later</span></p><p>A judgement where an observation would help.</p></div>
     </div>
+  </section>
 
-    <h2 style="margin-top:64px">Does the conclusion actually follow?</h2>
-    <p class="lead">Flip the switch under the logo to <b>Conclusion</b> and unsaid turns the message into statements that are each true or false, then checks every combination. You see whether each conclusion is proved, a counterexample when it isn't, the unstated assumptions it would need, and named flaws like affirming the consequent. Each check is also written out as a Lean 4 proof you can verify yourself.</p>
+  <section class="block wrap" id="logic">
+    <div class="sec-head"><span class="tag"><b>03</b> Conclusion</span><h2>Does the conclusion <em>actually</em> follow?</h2></div>
+    <div class="two">
+      <div>
+        <p class="lead">Flip the switch under the logo to <b>Conclusion</b>. unsaid turns the message into statements that are each true or false, then checks every combination.</p>
+        <p class="lead">You see whether each conclusion is proved, a counterexample when it isn't, the unstated assumptions it would need, and named flaws like affirming the consequent. Each check is also written out as a Lean 4 proof you can verify yourself.</p>
+      </div>
+      <figure class="proof" aria-label="Example: a conclusion that doesn't follow">
+        <div class="said-line"><span class="ix">1</span><span>If <span class="tf t"><b>A</b> it rains</span> then <span class="tf t"><b>B</b> the street is wet</span></span></div>
+        <div class="said-line"><span class="ix">2</span><span><span class="tf t"><b>B</b> the street is wet</span></span></div>
+        <hr>
+        <div class="said-line therefore"><span class="ix">∴</span><span>so <span class="tf t"><b>A</b> it rained</span></span><span class="stamp">Doesn't follow</span></div>
+        <figcaption><span class="label">Counterexample</span>
+          <span class="tf f"><b>A</b> <span class="v">FALSE</span></span> <span class="tf t"><b>B</b> <span class="v">TRUE</span></span>
+          &nbsp;A sprinkler wets the street on a dry day. Affirming the consequent.</figcaption>
+      </figure>
+    </div>
+  </section>
 
-    <h2 style="margin-top:64px">Vagueness isn't always a bug</h2>
-    <p class="lead">“Hand me that one” is perfectly clear when you're pointing. So every gap is weighed by who's listening and how much they already know.</p>
+  <section class="block wrap" id="listener">
+    <div class="sec-head"><span class="tag"><b>04</b> Listener</span>
+      <div><h2>Vagueness isn't always a bug</h2>
+      <p class="lead">“Hand me that one” is perfectly clear when you're pointing. So every gap is weighed by who's listening and how much they already know.</p></div></div>
     <div class="settings">
-      <div class="setting"><h4>On the phone</h4><p>Call, text or email. The listener sees nothing, so every gap counts.</p></div>
-      <div class="setting"><h4>Beside you</h4><p>They can see the screen. Pointing words like “it” and “this” are mostly forgiven.</p></div>
-      <div class="setting"><h4>An AI</h4><p>No memory of your other chats. “Like you said” and “the bug we discussed” weigh the most.</p></div>
+      <div class="setting"><span class="weight">Every gap counts</span><h4>On the phone</h4><p>Call, text or email. The listener sees nothing.</p></div>
+      <div class="setting"><span class="weight">Pointing forgiven</span><h4>Beside you</h4><p>They can see the screen, so “it” and “this” mostly land.</p></div>
+      <div class="setting"><span class="weight">Memory weighs most</span><h4>An AI</h4><p>No memory of your other chats. “Like you said” and “the bug we discussed” count the most.</p></div>
     </div>
   </section>
 
   <section class="block wrap" id="use">
-    <h2>Use it anywhere</h2>
-    <p class="lead">A small Python package with no dependencies. This page runs the same code in your browser.</p>
+    <div class="sec-head"><span class="tag"><b>05</b> Install</span>
+      <div><h2>Use it anywhere</h2>
+      <p class="lead">A small Python package with no dependencies. This page runs the same code in your browser.</p></div></div>
     <div class="uses">
       <div>
         <h4>Command line</h4>
-<pre>pip install git+https://github.com/DhruvKhemka1/unsaid
-unsaid "I paid them already"
-unsaid "Fix the bug we talked about" --setting ai
-unsaid "I paid them already" --ask   <span class="c"># fill in the gaps</span></pre>
+<pre><span class="p">$ </span>pip install git+https://github.com/DhruvKhemka1/unsaid
+<span class="p">$ </span>unsaid "I paid them already"
+<span class="p">$ </span>unsaid "Fix the bug we talked about" --setting ai
+<span class="p">$ </span>unsaid logic "If it rains, the street is wet. The street is wet, so it rained."</pre>
       </div>
       <div>
         <h4>Python</h4>
@@ -329,9 +440,9 @@ r.top_questions()  <span class="c"># ["When you say 'them', …", …]</span></p
       </div>
       <div class="wide">
         <h4>Speak it, with feedback from Claude</h4>
-<pre>pip install "unsaid[llm] @ git+https://github.com/DhruvKhemka1/unsaid"
-ant auth login   <span class="c"># or set ANTHROPIC_API_KEY</span>
-unsaid serve --claude --open</pre>
+<pre><span class="p">$ </span>pip install "unsaid[llm] @ git+https://github.com/DhruvKhemka1/unsaid"
+<span class="p">$ </span>ant auth login   <span class="c"># or set ANTHROPIC_API_KEY</span>
+<span class="p">$ </span>unsaid serve --claude --open</pre>
         <p>Runs this page on your machine. When you finish speaking, Claude suggests how to say it so the listener can help. Each request uses your Claude API credits.</p>
       </div>
     </div>
@@ -341,12 +452,16 @@ unsaid serve --claude --open</pre>
 <footer>
   <div class="wrap">
     <p id="footnote">Highlighting is rule-based and runs on your device. Speech is transcribed by your browser's built-in speech recognition, which may send audio to the browser maker. <span id="claudeNote"></span></p>
-    <p>© 2026 Dhruv Khemka · <a href="https://github.com/DhruvKhemka1/unsaid">Source on GitHub</a> · <a href="https://github.com/DhruvKhemka1/unsaid/blob/main/LICENSE">License</a>: free to use with credit, everything else by permission</p>
+    <p class="sig"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring" cx="32" cy="17" r="8" fill="none" stroke-width="5" pathLength="48" stroke-dasharray="4.5 3.5" stroke-dashoffset="2.25"/><circle class="solid" cx="16" cy="45" r="10"/><circle class="solid" cx="48" cy="45" r="10"/></svg>
+      <span>© 2026 Dhruv Khemka · <a href="https://github.com/DhruvKhemka1/unsaid">Source</a> · <a href="https://github.com/DhruvKhemka1/unsaid/blob/main/LICENSE">License</a>: free to use with credit, everything else by permission</span></p>
   </div>
 </footer>
 
 <script>
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+// Replaced with a content hash by scripts/build_site.py, so a page never runs
+// with analyzer files from an older build left in the browser cache.
+const BUILD = "dev";
 const PY_FILES = ["__init__.py", "detectors.py", "analyze.py", "api.py", "logic.py", "argument.py"];
 const LOGIC_EXAMPLES = [
   "I installed it as you said, so it should work. It doesn't work, so you must have told me wrong.",
@@ -408,7 +523,7 @@ const browserEngine = {
       const py = await loadPyodide({ indexURL: PYODIDE });
       py.FS.mkdirTree("/home/pyodide/unsaid");
       await Promise.all(PY_FILES.map(async (f) => {
-        const r = await fetch("py/unsaid/" + f);
+        const r = await fetch(`py/unsaid/${f}?v=${BUILD}`, BUILD === "dev" ? { cache: "no-store" } : {});
         if (!r.ok) throw new Error("couldn't load " + f);
         py.FS.writeFile("/home/pyodide/unsaid/" + f, await r.text());
       }));
@@ -430,6 +545,7 @@ def _call(path, body):
   async call(path, body) {
     const fn = await this.load();
     const out = JSON.parse(fn(path, JSON.stringify(body)));
+    if (out.error === "not found") throw new Error("This page is newer than the analyzer your browser cached. Please reload the page.");
     if (out.error) throw new Error(out.error);
     return out.ok;
   },
@@ -459,14 +575,19 @@ const engineReady = (async () => {
 })();
 
 // ---- rendering ----
+// number gaps like footnotes, in the order they first appear in the message
+const firstAt = (g) => Math.min(...g.spans.map(([a]) => a), Infinity);
+const inReadingOrder = (gaps) => [...gaps].sort((x, y) => firstAt(x) - firstAt(y));
+
 function marked(message, gaps) {
-  const spans = gaps.flatMap((g) => g.spans.map(([a, b]) => [a, b, g.category]))
+  // gaps arrive in reading order; each one's first span carries its number
+  const spans = gaps.flatMap((g, i) => g.spans.map(([a, b], k) => [a, b, g.category, k === 0 ? i + 1 : 0]))
                     .sort((x, y) => x[0] - y[0]);
   let out = "", last = 0;
-  for (const [a, b, cat] of spans) {
+  for (const [a, b, cat, n] of spans) {
     if (a < last) continue;
     out += esc(message.slice(last, a)) +
-      `<mark class="${cat}" title="${esc(LABEL[cat] || cat)}"><span>${esc(message.slice(a, b))}</span></mark>`;
+      `<mark class="${cat}" title="${esc(LABEL[cat] || cat)}"><span>${esc(message.slice(a, b))}</span>${n ? `<sup>${n}</sup>` : ""}</mark>`;
     last = b;
   }
   return out + esc(message.slice(last));
@@ -476,7 +597,8 @@ function color(c) { return c >= 70 ? "var(--good)" : c >= 45 ? "var(--ok)" : "va
 
 function render(r) {
   if (!r.message.trim()) { $("result").innerHTML = ""; return; }
-  let h = `<div class="marked">${marked(r.message, r.gaps)}</div>
+  const gaps = inReadingOrder(r.gaps);
+  let h = `<div class="marked">${marked(r.message, gaps)}</div>
     <div class="score"><span class="num" style="color:${color(r.clarity)}">${r.clarity}<small>/100</small></span>
       <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${r.clarity}" aria-label="Clarity">
         <div style="width:${r.clarity}%;background:${color(r.clarity)}"></div></div>
@@ -484,10 +606,10 @@ function render(r) {
   if (!r.gaps.length) {
     h += `<p class="empty" style="margin-top:16px">Nothing important seems to be missing for this listener.</p>`;
   } else {
-    h += `<h3>What's unsaid</h3><ul class="gaps">` + r.gaps.map((g) =>
-      `<li class="${g.category}"><span class="phrase">“${esc(g.phrase)}”${g.count > 1 ? " ×" + g.count : ""}</span>
+    h += `<h3>What's unsaid</h3><ul class="gaps">` + gaps.map((g, i) =>
+      `<li class="${g.category}"><span class="n">${i + 1}</span><div><span class="phrase">“${esc(g.phrase)}”${g.count > 1 ? " ×" + g.count : ""}</span>
        <span class="cat">${esc(LABEL[g.category] || g.category)}</span>
-       <div class="missing">missing: ${esc(g.missing.join(", "))}</div></li>`).join("") + `</ul>`;
+       <div class="missing">missing: ${esc(g.missing.join(", "))}</div></div></li>`).join("") + `</ul>`;
     h += `<h3>Best questions to ask</h3><ol class="qs">` + r.top_questions.map((q) =>
       `<li>${esc(q)}<input data-q="${esc(q)}" aria-label="Answer: ${esc(q)}" placeholder="If you're the speaker, answer here (optional)"></li>`).join("") +
       `</ol><div class="row"><button class="btn primary" id="clarify">Fill in the gaps</button></div><div id="clar"></div>`;
@@ -545,7 +667,16 @@ function switchMode(mode) {
 $("modeSwitch").addEventListener("click", () => switchMode(state.mode === "logic" ? "clarity" : "logic"));
 document.querySelectorAll(".modeswitch .lbl").forEach((l) => l.addEventListener("click", () => switchMode(l.dataset.mode)));
 
+const HEAD = {
+  clarity: ["Hear what your message", "leaves out", "Say it so they can help", "Your message"],
+  logic: ["Check that the conclusion", "follows", "Say it so it holds up", "Your argument"],
+};
+
 function setMode(mode) {
+  const [lead, key, eyebrow, tag] = HEAD[mode];
+  $("headline").innerHTML = `${lead} <span class="br">[</span><em>${key}</em><span class="br">]</span>`;
+  $("eyebrow").textContent = eyebrow;
+  $("composeTag").innerHTML = `<b>¶</b> ${tag}`;
   $("sub").textContent = SUB[mode];
   const before = mode === "logic" ? CLARITY_EXAMPLES : LOGIC_EXAMPLES;
   document.body.classList.toggle("logic", mode === "logic");
