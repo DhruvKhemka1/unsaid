@@ -248,7 +248,7 @@ The easiest high-value contribution is **an example**: a real message (anonymize
 {"message": "...", "setting": "remote", "hidden": ["...", "..."], "source": "short description", "split": "heldout"}
 ```
 
-Code contributions: new detector patterns, better questions, and false-positive fixes are all welcome. Please add a test in `tests/`.
+Code contributions: new detector patterns, better questions, and false-positive fixes are all welcome. Please add a test in `tests/`. By sending a contribution you agree to section 4 of the [LICENSE](LICENSE): the project owner may use, change and relicense it.
 
 ```bash
 pip install -e ".[dev]"
@@ -259,4 +259,9 @@ python scripts/evaluate.py
 
 ## License
 
-MIT
+Copyright (c) 2026 Dhruv Khemka. All rights reserved. See [LICENSE](LICENSE) for the full terms. In short:
+
+- **You may use it** (install and run it, use the website, use what it produces) for any purpose, as long as you **credit the source** wherever you use it publicly or share the results: *unsaid by Dhruv Khemka - https://github.com/DhruvKhemka1/unsaid*.
+- **Everything else needs my written permission first**: copying, modifying, redistributing, hosting it for others, building it into other products, training models on it, or using the name or logo. Ask by [opening an issue](https://github.com/DhruvKhemka1/unsaid/issues).
+
+Versions published before this license was added were released under the MIT License, and copies of those versions stay under MIT.

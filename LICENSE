@@ -1,21 +1,82 @@
-MIT License
+unsaid License
 
-Copyright (c) 2026 Dhruv Khemka
+Copyright (c) 2026 Dhruv Khemka. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+"The Work" means everything in this repository and on the unsaid website
+(https://dhruvkhemka1.github.io/unsaid/): the source code, the website, the
+documentation, the dataset, the logo and the name "unsaid".
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Ownership
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   The Work is owned entirely by Dhruv Khemka (the "Owner"). No ownership is
+   transferred to you. Every right not expressly granted in section 2 is
+   reserved by the Owner.
+
+2. What you may do without asking: use, with credit
+
+   You may use the Work, for any purpose: install and run the software, use
+   the website, and use the results it produces.
+
+   Whenever you use the Work publicly or share anything made with it (for
+   example in a product, a service, a publication, a presentation or a
+   post), you must credit the source in a place where people will see it,
+   such as the documentation, an "about" or credits page, or next to the
+   shared result. The credit must read, or say the same as:
+
+       unsaid by Dhruv Khemka - https://github.com/DhruvKhemka1/unsaid
+
+3. What needs the Owner's written permission first
+
+   Anything that section 2 does not allow requires the Owner's prior written
+   permission, including:
+
+   a. copying the Work, or any part of it, other than the copies needed to
+      install and run it;
+   b. modifying it, translating it, or making derivative works from it;
+   c. distributing, publishing, sublicensing, selling, renting or lending it;
+   d. hosting it, or a modified version, for others to use as a website,
+      app or service;
+   e. including it, or any part of it, in other software, datasets or
+      products;
+   f. using the dataset, code or documentation to train or evaluate machine
+      learning models;
+   g. using the name "unsaid" or the logo, other than in the credit required
+      by section 2.
+
+   To ask for permission, open an issue at
+   https://github.com/DhruvKhemka1/unsaid/issues or contact the Owner through
+   GitHub. Permission is granted only in writing by the Owner, and only for
+   what it names.
+
+4. Contributions
+
+   If you send a contribution (code, examples, text, or anything else), you
+   grant the Owner a perpetual, worldwide, irrevocable, royalty-free right to
+   use, change, relicense and distribute it in any way, and you confirm you
+   have the right to grant this.
+
+5. GitHub
+
+   Because the repository is public on GitHub, GitHub's Terms of Service let
+   GitHub users view and fork it on GitHub. That gives no right beyond what
+   GitHub's Terms require, and a fork is still covered by this license.
+
+6. Earlier versions
+
+   Copies of the Work obtained from commits made before this license was
+   added were published under the MIT License, and those copies stay under
+   the MIT License. This license applies to this version and every later one.
+
+7. No warranty
+
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+   THE OWNER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+   AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+   CONNECTION WITH THE WORK OR THE USE OF OR OTHER DEALINGS IN THE WORK.
+
+8. Ending
+
+   If you break this license, your permission to use the Work ends
+   automatically.

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,8 @@ version = "0.2.0"
 description = "Find the context a message relies on but doesn't say, and the questions that recover it."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "MIT"
+license = "LicenseRef-unsaid"
+license-files = ["LICENSE"]
 authors = [{ name = "Dhruv Khemka" }]
 keywords = ["communication", "ambiguity", "clarification", "nlp", "accessibility", "llm"]
 classifiers = [
