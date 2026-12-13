@@ -1,8 +1,9 @@
 """Build the static GitHub Pages site into _site/.
 
-The page is the same one `unsaid serve` uses. With no server behind it, it
-loads the analyzer's Python files from py/unsaid/ and runs them in the browser
-with Pyodide.
+The site's root is the landing page from site/. The analyzer lives under app/:
+it is the same page `unsaid serve` uses. With no server behind it, it loads the
+analyzer's Python files from app/py/unsaid/ and runs them in the browser with
+Pyodide.
 
     python scripts/build_site.py [out_dir]
 """
@@ -19,9 +20,13 @@ ROOT = Path(__file__).resolve().parent.parent
 PY_FILES = ["__init__.py", "detectors.py", "analyze.py", "api.py", "logic.py", "argument.py"]
 
 
+SITE_FILES = ["index.html", "style.css", "main.js"]
+
+
 def build(out: Path) -> Path:
     if out.exists():
         shutil.rmtree(out)
+    root, out = out, out / "app"
     (out / "py" / "unsaid").mkdir(parents=True)
     digest = hashlib.sha256()
     for f in PY_FILES:
@@ -37,8 +42,12 @@ def build(out: Path) -> Path:
         raise SystemExit("build_site: BUILD marker missing from index.html")
     page = page.replace(marker, f'const BUILD = "{digest.hexdigest()[:12]}";')
     (out / "index.html").write_text(page, encoding="utf-8")
-    (out / ".nojekyll").touch()
-    return out
+    # The landing page at the root, with the logo as its icon.
+    for f in SITE_FILES:
+        shutil.copy(ROOT / "site" / f, root / f)
+    shutil.copy(ROOT / "unsaid" / "web" / "favicon.svg", root / "favicon.svg")
+    (root / ".nojekyll").touch()
+    return root
 
 
 if __name__ == "__main__":

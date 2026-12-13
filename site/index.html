@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>unsaid · Find what your message leaves out</title>
+<meta name="claude:search" content="Dark, animated landing page for unsaid, an open-source tool that finds the missing context in a message and suggests clarifying questions. Visitors scroll through a glowing ASCII hero with a morphing dot orb, a 3D exploded layer diagram, a terminal demo, benchmarks and an FAQ. Similar to a developer-tool or AI product homepage.">
+<meta name="description" content="unsaid reads a message, marks the words that lean on context only you have, and writes the questions that would recover it. Free, open source, runs in your browser.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 64 64">
+    <circle cx="32" cy="17" r="8" fill="none" stroke="var(--accent)" stroke-width="5" pathLength="48" stroke-dasharray="4.5 3.5" stroke-dashoffset="2.25"/>
+    <circle cx="16" cy="45" r="10" fill="currentColor"/>
+    <circle cx="48" cy="45" r="10" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<!-- ============ NAV ============ -->
+<header class="nav">
+  <a class="nav__brand" href="#top" aria-label="unsaid home"><svg class="nav__logo"><use href="#logo"/></svg><span>unsaid</span></a>
+  <nav class="nav__links" aria-label="Main">
+    <a href="#how">How it works</a>
+    <a href="#setup">Setup</a>
+    <a href="#benchmarks">Benchmarks</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <div class="nav__actions">
+    <a class="btn btn--ghost" href="https://github.com/DhruvKhemka1/unsaid">GitHub</a>
+    <a class="btn btn--solid" href="app/">Try it <span aria-hidden="true">›</span></a>
+  </div>
+  <button class="nav__menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+</header>
+
+<main id="top">
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <canvas class="glyphs" data-glyphs="hero" aria-hidden="true"></canvas>
+  <canvas class="orb" data-orb aria-hidden="true"></canvas>
+  <div class="hero__inner">
+    <p class="tag"><span class="tag__dot"></span>Open source <i>·</i> Python <i>·</i> No dependencies</p>
+    <h1 class="hero__title" data-split>Hear What Your Message Leaves Out.</h1>
+    <p class="hero__sub">unsaid marks the words that lean on context only you have, then writes the two or three questions that would recover it. For texts, emails and prompts to an AI.</p>
+    <div class="hero__cta">
+      <a class="btn btn--solid" href="app/">Try it in your browser <span aria-hidden="true">›</span></a>
+      <button class="cmd" type="button" data-copy="pip install git+https://github.com/DhruvKhemka1/unsaid" aria-label="Copy the install command">
+        <span class="cmd__text">pip install git+https://github.com/DhruvKhemka1/unsaid</span>
+        <svg class="cmd__icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10V4.5A1.5 1.5 0 0 1 4.5 3H10"/></svg>
+      </button>
+    </div>
+    <p class="hero__works">Reads <span>Texts</span><span>Emails</span><span>AI prompts</span><span>Speech</span></p>
+  </div>
+  <p class="scroll-cue">Scroll to continue</p>
+</section>
+
+<!-- ============ LOGO REVEAL (scroll) ============ -->
+<section class="reveal" data-scroll="reveal">
+  <div class="reveal__sticky">
+    <div class="reveal__frame">
+      <span class="tick tick--tl">Premise</span><span class="tick tick--tr">0001</span>
+      <span class="tick tick--ml">Premise</span><span class="tick tick--mr">0010</span>
+      <span class="tick tick--bl">∴ Conclusion</span><span class="tick tick--br">0011</span>
+      <i class="notch notch--l"></i><i class="notch notch--r"></i>
+      <svg class="reveal__logo" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a6e"/><stop offset="1" stop-color="#7a2a0c"/></linearGradient>
+        </defs>
+        <circle class="reveal__ring" cx="32" cy="17" r="8" fill="none" stroke="url(#edge)" stroke-width="2.4" pathLength="48" stroke-dasharray="4.5 3.5"/>
+        <circle class="reveal__fill" cx="32" cy="17" r="8"/>
+        <circle class="reveal__dot" cx="16" cy="45" r="10"/>
+        <circle class="reveal__dot" cx="48" cy="45" r="10"/>
+      </svg>
+    </div>
+    <p class="reveal__caption"><span data-reveal-a>Two premises. One conclusion missing its support.</span><span data-reveal-b>unsaid finds the part that was never said.</span></p>
+  </div>
+</section>
+
+<!-- ============ FUNNEL: messages from everywhere ============ -->
+<section class="funnel" data-scroll="funnel">
+  <div class="funnel__sticky">
+    <div class="funnel__head">
+      <div class="lcd" aria-label="Clarity score rising from 19.2 to 100"><span class="lcd__k">Clarity</span><span class="lcd__v" data-lcd>019.2</span></div>
+      <h2 class="h2">Every Message,<br>Read The Same Way.</h2>
+    </div>
+    <canvas class="funnel__grid" data-funnel aria-hidden="true"></canvas>
+    <div class="funnel__chips" aria-hidden="true">
+      <span class="chip" style="--a:0.05;--d:0"><i class="chip__ic ic-msg"></i>Text from Mom</span>
+      <span class="chip" style="--a:0.21;--d:.15"><i class="chip__ic ic-mail"></i>Email</span>
+      <span class="chip" style="--a:0.36;--d:.3"><i class="chip__ic ic-ai"></i>Prompt to an AI</span>
+      <span class="chip" style="--a:0.52;--d:.05"><i class="chip__ic ic-voice"></i>Voice note</span>
+      <span class="chip" style="--a:0.67;--d:.22"><i class="chip__ic ic-ticket"></i>Support ticket</span>
+      <span class="chip" style="--a:0.83;--d:.38"><i class="chip__ic ic-chat"></i>Group chat</span>
+      <span class="chip" style="--a:0.94;--d:.1"><i class="chip__ic ic-note"></i>Sticky note</span>
+    </div>
+    <div class="funnel__core" aria-hidden="true"><svg><use href="#logo"/></svg></div>
+    <p class="funnel__foot">Paste it from anywhere. <span>Every gap gets the same five checks.</span></p>
+  </div>
+</section>
+
+<section class="odo" aria-label="unsaid in numbers">
+  <div class="odo__item"><span class="odo__num" data-odo="34">34</span><p>labelled messages<br><span>in the test set</span></p></div>
+  <div class="odo__item"><span class="odo__num" data-odo="20">20</span><p>Federalist arguments<br><span>for the logic check</span></p></div>
+  <div class="odo__item"><span class="odo__num" data-odo="5">5</span><p>detector families<br><span>each one readable</span></p></div>
+  <div class="odo__item"><span class="odo__num" data-odo="0">0</span><p>dependencies<br><span>standard library only</span></p></div>
+</section>
+
+<!-- ============ HOW IT WORKS (scroll, exploded stack) ============ -->
+<section class="how" id="how" data-scroll="how">
+  <div class="how__sticky">
+    <h2 class="h2 how__title">How It Works</h2>
+    <div class="stack" aria-hidden="true">
+      <div class="layer layer--4">
+        <div class="layer__face">
+          <p class="lf-label">Ask</p>
+          <div class="lf-q"><b>1</b>When you say ‘it’, what exactly do you mean?</div>
+          <div class="lf-q"><b>2</b>Which part of what was said did you follow?</div>
+          <div class="lf-q"><b>3</b>Which ‘legal thing’? What is it called?</div>
+        </div>
+      </div>
+      <div class="layer layer--3">
+        <div class="layer__face">
+          <p class="lf-label">Weigh</p>
+          <div class="lf-seg"><span class="on">Phone</span><span>Beside you</span><span>AI</span></div>
+          <div class="lf-bars"><i style="--w:.9"></i><i style="--w:.7"></i><i style="--w:.55"></i><i style="--w:.4"></i><i style="--w:.3"></i></div>
+          <div class="lf-score"><span>32.2</span><small>/ 100</small></div>
+        </div>
+      </div>
+      <div class="layer layer--2">
+        <div class="layer__face">
+          <p class="lf-label">Detect</p>
+          <div class="lf-net">
+            <span class="k1">back-reference</span><span class="k2">unresolved</span><span class="k3">vague object</span><span class="k4">hidden details</span><span class="k5">fuzzy</span>
+          </div>
+        </div>
+      </div>
+      <div class="layer layer--1">
+        <div class="layer__face lf-term">
+          <p><span class="p">$</span> unsaid "I installed it as you said,</p>
+          <p>&nbsp;&nbsp;and texted it to do the legal thing</p>
+          <p>&nbsp;&nbsp;but it doesn't work"</p>
+          <p class="dim">reading 18 words · setting remote</p>
+          <p class="dim">6 gaps found</p>
+        </div>
+      </div>
+    </div>
+
+    <article class="callout callout--r" data-step="0" style="--y:18%">
+      <header><span class="pill">Layer 4</span><h3>Questions</h3></header>
+      <p class="callout__lead">What you ask next.</p>
+      <p>The gaps are ranked and turned into the two or three questions that would recover the most context.</p>
+    </article>
+    <article class="callout callout--l" data-step="1" style="--y:30%">
+      <header><span class="pill">Layer 3</span><h3>Weighting</h3></header>
+      <p class="callout__lead">Vagueness isn't always a bug.</p>
+      <p>Each gap is re-weighed by who is listening, on the phone, beside you or an AI, and by how much background you share.</p>
+    </article>
+    <article class="callout callout--r" data-step="2" style="--y:56%">
+      <header><span class="pill">Layer 2</span><h3>Detectors</h3></header>
+      <p class="callout__lead">Five small, readable rules.</p>
+      <p>Back-references, unclear ‘it’ and ‘they’, vague objects, actions with hidden details, and fuzzy judgements.</p>
+    </article>
+    <article class="callout callout--l" data-step="3" style="--y:70%">
+      <header><span class="pill">Layer 1</span><h3>Message</h3></header>
+      <p class="callout__lead">The raw words, as sent.</p>
+      <p>Typed, pasted or spoken. Add the earlier conversation and names said there count as already said.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============ SETUP (sticky terminal + stacking cards) ============ -->
+<section class="setup" id="setup" data-scroll="setup">
+  <div class="setup__grid">
+    <div class="setup__sticky">
+      <h2 class="h2">Set Up In Three Steps.</h2>
+      <div class="glowpanel">
+        <canvas class="glyphs" data-glyphs="panel" aria-hidden="true"></canvas>
+        <div class="term">
+          <div class="term__bar"><i></i><i></i><i></i><span>~/unsaid</span><span class="term__tabs"><b data-tab="0" class="on">Install</b><b data-tab="1">Check</b><b data-tab="2">Fill in</b></span></div>
+          <pre class="term__body" data-term></pre>
+        </div>
+      </div>
+    </div>
+    <div class="setup__cards">
+      <article class="scard" data-card="0">
+        <span class="scard__n">01</span>
+        <h3>Install in one command</h3>
+        <p>Python 3.10 or later, nothing else. Or skip it: the website runs the same Python in your browser with Pyodide.</p>
+      </article>
+      <article class="scard" data-card="1">
+        <span class="scard__n">02</span>
+        <h3>Check a message</h3>
+        <p>Pass any message with the listener’s setting. unsaid prints the gaps, a clarity score and the best questions to ask.</p>
+      </article>
+      <article class="scard" data-card="2">
+        <span class="scard__n">03</span>
+        <h3>Fill in the gaps</h3>
+        <p>With <code>--ask</code> it asks each question and writes your answer into the message, beside the phrase it explains.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STATEMENT ============ -->
+<section class="statement" data-scroll="statement">
+  <p class="statement__text" data-words>Say It So They Can Help.</p>
+</section>
+
+<!-- ============ USE CASES: auto-advancing tabs ============ -->
+<section class="modes" id="uses">
+  <h2 class="h2 center">One Checker.<br><span class="muted">Four Kinds Of Listener.</span></h2>
+  <div class="modes__tabs" role="tablist">
+    <button class="mtab is-on" role="tab" aria-selected="true" data-m="0"><span class="mtab__k">On the phone</span><span class="mtab__t">Family tech support</span><i class="mtab__bar"></i></button>
+    <button class="mtab" role="tab" aria-selected="false" data-m="1"><span class="mtab__k">To an AI</span><span class="mtab__t">Prompts</span><i class="mtab__bar"></i></button>
+    <button class="mtab" role="tab" aria-selected="false" data-m="2"><span class="mtab__k">With history</span><span class="mtab__t">Customer support</span><i class="mtab__bar"></i></button>
+    <button class="mtab" role="tab" aria-selected="false" data-m="3"><span class="mtab__k">In an argument</span><span class="mtab__t">Logic check</span><i class="mtab__bar"></i></button>
+  </div>
+  <div class="modes__body">
+    <div class="modes__copy">
+      <div class="mcopy is-on" data-mc="0">
+        <p class="mono">01 · Remote</p>
+        <h3>“I installed it as you said”</h3>
+        <p>Over the phone the listener sees nothing, so every gap counts. unsaid finds six and tells you which question to ask first.</p>
+        <ol><li><b>01</b>Which app, on which phone</li><li><b>02</b>Which instruction was followed</li><li><b>03</b>What “the legal thing” is</li></ol>
+      </div>
+      <div class="mcopy" data-mc="1">
+        <p class="mono">02 · AI</p>
+        <h3>“Fix the bug we talked about yesterday”</h3>
+        <p>An assistant has no memory of your other chats. With the AI setting, back-references weigh the most.</p>
+        <ol><li><b>01</b>Which bug, which file</li><li><b>02</b>What was said yesterday</li><li><b>03</b>What “fixed” looks like</li></ol>
+      </div>
+      <div class="mcopy" data-mc="2">
+        <p class="mono">03 · Context</p>
+        <h3>“I opened the app and it crashed”</h3>
+        <p>Pass the earlier thread with <code>--context</code>. Names said there count as said, and the score goes from 37.3 to 100.</p>
+        <ol><li><b>01</b>“The app” becomes the Chase app</li><li><b>02</b>“It” resolves to the app</li><li><b>03</b>Nothing left to ask</li></ol>
+      </div>
+      <div class="mcopy" data-mc="3">
+        <p class="mono">04 · Conclusion</p>
+        <h3>“The street is wet, so it rained”</h3>
+        <p><code>unsaid logic</code> splits a message into true-or-false statements, checks every combination and writes a Lean 4 proof.</p>
+        <ol><li><b>01</b>A counterexample when it fails</li><li><b>02</b>The assumptions it would need</li><li><b>03</b>Named fallacies</li></ol>
+      </div>
+    </div>
+    <div class="glowpanel glowpanel--tall">
+      <canvas class="glyphs" data-glyphs="panel" aria-hidden="true"></canvas>
+      <div class="preview">
+        <div class="pv is-on" data-pv="0">
+          <div class="pv__bar"><span class="pv__dot"></span>Listener <b>On the phone</b><span class="pv__score bad">32.2</span></div>
+          <p class="pv__msg">I installed <u class="g1">it</u> <u class="g2">as you said</u>, and <u class="g4">texted</u> <u class="g1">it</u> to do <u class="g3">the legal thing</u> but <u class="g1">it</u> <u class="g5">doesn't work</u></p>
+          <p class="pv__ask">Ask → When you say ‘it’, what exactly do you mean?</p>
+        </div>
+        <div class="pv" data-pv="1">
+          <div class="pv__bar"><span class="pv__dot"></span>Listener <b>An AI</b><span class="pv__score bad">unclear</span></div>
+          <p class="pv__msg">Fix <u class="g3">the bug</u> <u class="g2">we talked about yesterday</u></p>
+          <p class="pv__ask">Missing → which bug, and what was said about it yesterday</p>
+        </div>
+        <div class="pv" data-pv="2">
+          <div class="pv__bar"><span class="pv__dot pv__dot--ok"></span>Context <b>Install the Chase app…</b><span class="pv__score ok">100.0</span></div>
+          <p class="pv__msg">I opened <span class="res">the app <em>→ Chase app</em></span> and <span class="res">it <em>→ the app</em></span> crashed</p>
+          <p class="pv__ask">Without context 37.3 → with context 100.0</p>
+        </div>
+        <div class="pv" data-pv="3">
+          <div class="pv__bar"><span class="pv__dot"></span>Mode <b>Conclusion</b><span class="pv__score bad">does not follow</span></div>
+          <p class="pv__msg">If it rains, the street is wet. The street is wet, <u class="g1">so it rained.</u></p>
+          <p class="pv__ask">Counterexample → a sprinkler on a dry day. Affirming the consequent.</p>
+        </div>
+      </div>
+      <button class="modes__pause" type="button" aria-label="Pause the tabs" aria-pressed="false">Pause</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MARQUEE of real messages ============ -->
+<section class="marquee" aria-label="Messages from unsaid's test set">
+  <h2 class="h2 center">Messages It Has Read.</h2>
+  <div class="marquee__viewport">
+    <div class="marquee__track">
+      <div class="mcard"><span class="mcard__k">On the phone · 19.2</span><p>“I paid them already”</p><small>them · paid</small></div>
+      <div class="mcard"><span class="mcard__k">On the phone · unclear</span><p>“I did what the doctor told me but it’s still the same”</p><small>what the doctor told me · it · the same</small></div>
+      <div class="mcard"><span class="mcard__k">An AI · unclear</span><p>“Can you make the chart look like the other one?”</p><small>the other one</small></div>
+      <div class="mcard"><span class="mcard__k">On the phone · unclear</span><p>“The bank called and said something about my account, I gave them the number”</p><small>something · them · the number</small></div>
+      <div class="mcard"><span class="mcard__k">On the phone · 100.0</span><p>“I texted ‘summarize my lease’ to Claude on my iPhone using the Sonnet model.”</p><small>nothing missing</small></div>
+      <div class="mcard"><span class="mcard__k">On the phone · unclear</span><p>“Same as last time, the app is broken again.”</p><small>same as last time · the app</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BENCHMARKS ============ -->
+<section class="bench" id="benchmarks">
+  <h2 class="h2 center">Benchmarks</h2>
+  <div class="glowpanel glowpanel--wide">
+    <canvas class="glyphs" data-glyphs="panel" aria-hidden="true"></canvas>
+    <div class="bench__cards">
+      <article class="bcard">
+        <header><div><h3>Clarity, held-out set</h3><p class="mono">20 messages, never tuned on</p></div><span class="bcard__big" data-count="0.80">0.80</span></header>
+        <div class="meter"><span>Vague messages flagged</span><b>8 / 12</b></div>
+        <i class="dots" style="--v:.67"></i>
+        <div class="meter"><span>Clear messages passed</span><b>8 / 8</b></div>
+        <i class="dots" style="--v:1"></i>
+        <p class="bcard__foot">Accuracy, with precision 1.00. It misses vagueness it has no rule for, like “that weird noise”.</p>
+      </article>
+      <article class="bcard">
+        <header><div><h3>Logic, FOLIO</h3><p class="mono">public reasoning set, unseen split</p></div><span class="bcard__big" data-count="0.34">0.34</span></header>
+        <div class="meter"><span>Rules alone</span><b>0.34</b></div>
+        <i class="dots" style="--v:.34"></i>
+        <div class="meter"><span>Always “doesn’t follow”</span><b>0.33</b></div>
+        <i class="dots" style="--v:.33"></i>
+        <p class="bcard__foot">The rules alone don’t generalize yet. That is what <code>--claude</code> and a trained model are for.</p>
+      </article>
+    </div>
+  </div>
+  <p class="center"><a class="btn btn--ghost" href="https://github.com/DhruvKhemka1/unsaid#evaluation">Read the evaluation <span aria-hidden="true">›</span></a></p>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section class="faq" id="faq">
+  <h2 class="h2">Frequently Asked Questions</h2>
+  <div class="acc acc--faq" data-acc>
+    <div class="acc__item"><button class="acc__head" type="button" aria-expanded="false">Does my message leave my browser?<span class="acc__sign"></span></button>
+      <div class="acc__body"><p>Typed text doesn’t: the website runs the analyzer’s Python in your browser with Pyodide. Speech uses your browser’s own recognition, which may send audio to Google, Microsoft or Apple.</p></div></div>
+    <div class="acc__item"><button class="acc__head" type="button" aria-expanded="false">Do I need Claude or an API key?<span class="acc__sign"></span></button>
+      <div class="acc__body"><p>No. The rules run offline and free. Add <code>--claude</code> for subtler cases and spoken transcripts; each request is billed to your own Anthropic account.</p></div></div>
+    <div class="acc__item"><button class="acc__head" type="button" aria-expanded="false">How is the clarity score worked out?<span class="acc__sign"></span></button>
+      <div class="acc__body"><p>Each gap has a weight, adjusted for the setting and shared background, and repeats count more. The score is 100 · exp(−3 · burden / words).</p></div></div>
+    <div class="acc__item"><button class="acc__head" type="button" aria-expanded="false">Can it check whether an argument holds?<span class="acc__sign"></span></button>
+      <div class="acc__body"><p>Yes. <code>unsaid logic</code> finds counterexamples, the unstated assumptions a conclusion needs, and named fallacies. Up to 12 statements it exports a Lean 4 proof.</p></div></div>
+    <div class="acc__item"><button class="acc__head" type="button" aria-expanded="false">Which languages does it read?<span class="acc__sign"></span></button>
+      <div class="acc__body"><p>English for now. Hindi and Hinglish are next on the roadmap, where family tech support is exactly this problem.</p></div></div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="foot">
+  <div class="foot__cta">
+    <p class="mono">( Try it )</p>
+    <h2 class="h2">Check Your Next Message.</h2>
+    <a class="btn btn--solid" href="app/">Open unsaid <span aria-hidden="true">›</span></a>
+  </div>
+  <div class="foot__grid">
+    <div class="dict">
+      <p class="dict__word">unsaid <span class="dict__ipa">/ʌnˈsɛd/ · adj</span></p>
+      <ol>
+        <li>not said aloud, though thought or meant.</li>
+        <li>left for the listener to guess.</li>
+      </ol>
+      <a class="dict__mail" href="https://github.com/DhruvKhemka1/unsaid/issues">Open an issue on GitHub</a>
+    </div>
+    <div class="foot__col"><h3>Product</h3><a href="app/">Try it</a><a href="#how">How it works</a><a href="#benchmarks">Benchmarks</a></div>
+    <div class="foot__col"><h3>Source</h3><a href="https://github.com/DhruvKhemka1/unsaid">GitHub</a><a href="https://github.com/DhruvKhemka1/unsaid#readme">README</a><a href="https://github.com/DhruvKhemka1/unsaid/blob/main/LICENSE">License</a></div>
+    <div class="foot__col"><h3>Use</h3><a href="#uses">Family support</a><a href="#uses">AI prompts</a><a href="#uses">Logic check</a></div>
+  </div>
+  <div class="foot__word">
+    <canvas class="glyphs" data-glyphs="foot" aria-hidden="true"></canvas>
+    <p aria-hidden="true">unsaid</p>
+  </div>
+  <div class="foot__legal"><span>© 2026 Dhruv Khemka</span><span>Free to use with credit</span><a href="https://github.com/DhruvKhemka1/unsaid/blob/main/LICENSE">License</a></div>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>

@@ -331,18 +331,24 @@ def test_site_build_has_page_and_browser_engine_files(tmp_path):
     spec = importlib.util.spec_from_file_location("build_site", Path(__file__).parent.parent / "scripts" / "build_site.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    out = mod.build(tmp_path / "site")
+    root = mod.build(tmp_path / "site")
+    # the landing page sits at the root; the analyzer under app/
+    for f in mod.SITE_FILES:
+        assert (root / f).exists()
+    assert 'href="app/"' in (root / "index.html").read_text()
+    assert (root / "favicon.svg").exists() and (root / ".nojekyll").exists()
+    out = root / "app"
     page = (out / "index.html").read_text()
     for f in mod.PY_FILES:
         assert (out / "py" / "unsaid" / f).exists()
         assert f'"{f}"' in page  # the page's file list matches the build
-    assert (out / "favicon.svg").exists() and (out / ".nojekyll").exists()
+    assert (out / "favicon.svg").exists()
     # the page is stamped with a build hash so cached analyzer files can't go stale
     assert 'const BUILD = "dev"' not in page
     import re
     stamp = re.search(r'const BUILD = "([0-9a-f]{12})"', page)
     assert stamp, "build hash missing"
-    out2 = mod.build(tmp_path / "site2")
+    out2 = mod.build(tmp_path / "site2") / "app"
     assert stamp.group(1) in (out2 / "index.html").read_text()  # same files, same stamp
 
 
