@@ -9,44 +9,46 @@ documentation, the dataset, the logo and the name "unsaid".
 1. Ownership
 
    The Work is owned entirely by Dhruv Khemka (the "Owner"). No ownership is
-   transferred to you. Every right not expressly granted in section 2 is
-   reserved by the Owner.
+   transferred to you. All rights are reserved by the Owner. Being able to
+   see the Work, or download it, gives you no license to it.
 
-2. What you may do without asking: use, with credit
+   Public domain texts quoted in the Work, such as passages from The
+   Federalist Papers, stay in the public domain. The Owner claims no rights
+   in those texts themselves.
 
-   You may use the Work, for any purpose: install and run the software, use
-   the website, and use the results it produces.
+2. The website
 
-   Whenever you use the Work publicly or share anything made with it (for
-   example in a product, a service, a publication, a presentation or a
-   post), you must credit the source in a place where people will see it,
-   such as the documentation, an "about" or credits page, or next to the
-   shared result. The credit must read, or say the same as:
+   You may visit the unsaid website at the address above and use it there,
+   as the Owner provides it, and you may copy and share the results and
+   links it gives you. The Owner may change or withdraw it at any time. This
+   gives you no right to copy the website or its code, other than the
+   temporary copies your browser makes to show and run it.
 
-       unsaid by Dhruv Khemka - https://github.com/DhruvKhemka1/unsaid
+3. Everything else needs the Owner's written permission first
 
-3. What needs the Owner's written permission first
+   Apart from section 2, you may not do anything with the Work without the
+   Owner's prior written permission, including:
 
-   Anything that section 2 does not allow requires the Owner's prior written
-   permission, including:
-
-   a. copying the Work, or any part of it, other than the copies needed to
-      install and run it;
-   b. modifying it, translating it, or making derivative works from it;
-   c. distributing, publishing, sublicensing, selling, renting or lending it;
-   d. hosting it, or a modified version, for others to use as a website,
+   a. installing or running the software, for any purpose;
+   b. copying the Work, or any part of it;
+   c. modifying it, translating it, or making derivative works from it;
+   d. distributing, publishing, sublicensing, selling, renting or lending it;
+   e. hosting it, or a modified version, for others to use as a website,
       app or service;
-   e. including it, or any part of it, in other software, datasets or
+   f. including it, or any part of it, in other software, datasets or
       products;
-   f. using the dataset, code or documentation to train or evaluate machine
+   g. using the dataset, code or documentation to train or evaluate machine
       learning models;
-   g. using the name "unsaid" or the logo, other than in the credit required
-      by section 2.
+   h. using the name "unsaid" or the logo in a way that suggests a
+      connection with, or approval by, the Owner.
 
    To ask for permission, open an issue at
    https://github.com/DhruvKhemka1/unsaid/issues or contact the Owner through
    GitHub. Permission is granted only in writing by the Owner, and only for
    what it names.
+
+   Nothing in this license limits rights that the law gives you and that
+   cannot be taken away by a license.
 
 4. Contributions
 
@@ -63,9 +65,10 @@ documentation, the dataset, the logo and the name "unsaid".
 
 6. Earlier versions
 
-   Copies of the Work obtained from commits made before this license was
-   added were published under the MIT License, and those copies stay under
-   the MIT License. This license applies to this version and every later one.
+   Earlier versions of the Work were published under other terms: first the
+   MIT License, then a license that allowed use with credit. Copies obtained
+   under those terms stay under them. This license applies to this version
+   and every later one.
 
 7. No warranty
 
@@ -78,5 +81,5 @@ documentation, the dataset, the logo and the name "unsaid".
 
 8. Ending
 
-   If you break this license, your permission to use the Work ends
-   automatically.
+   If you break this license, any permission you have to use the Work
+   ends automatically.

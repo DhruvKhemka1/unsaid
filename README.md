@@ -38,6 +38,8 @@ $ unsaid logic "Every student who studies passes the exam. Omar studies. So Omar
 
 ## The page
 
+The [website](https://dhruvkhemka1.github.io/unsaid/) is open to everyone. Installing or running unsaid yourself needs my written permission first ([ask here](https://github.com/DhruvKhemka1/unsaid/issues)). With permission:
+
 ```bash
 pip install git+https://github.com/DhruvKhemka1/unsaid
 unsaid serve --open
@@ -96,7 +98,7 @@ What it can't do yet: time and tense ("used to", "before"), most relations betwe
 
 ## Contributing
 
-The most useful contribution is **an argument it misreads**. Open an issue with the text and what it should have said.
+The most useful contribution is **an argument it misreads**. Open an issue with the text and what it should have said. To work on the code, [get permission first](#license), then:
 
 ```bash
 pip install -e ".[dev]"
@@ -110,7 +112,7 @@ By sending a contribution you agree to section 4 of the [LICENSE](LICENSE): the 
 
 Copyright (c) 2026 Dhruv Khemka. All rights reserved. See [LICENSE](LICENSE) for the full terms. In short:
 
-- **You may use it** (install and run it, use the website, use what it produces) for any purpose, as long as you **credit the source** wherever you use it publicly or share the results: *unsaid by Dhruv Khemka - https://github.com/DhruvKhemka1/unsaid*.
-- **Everything else needs my written permission first**: copying, modifying, redistributing, hosting it for others, building it into other products, training models on it, or using the name or logo. Ask by [opening an issue](https://github.com/DhruvKhemka1/unsaid/issues).
+- **You may use the [website](https://dhruvkhemka1.github.io/unsaid/)** and share the results it gives you.
+- **Everything else needs my written permission first**, including installing or running the software, copying, modifying, redistributing, hosting it for others, building it into other products, or training models on it. Ask by [opening an issue](https://github.com/DhruvKhemka1/unsaid/issues).
 
-Versions published before this license was added were released under the MIT License, and copies of those versions stay under MIT.
+Earlier versions were published under the MIT License and then under a license that allowed use with credit. Copies obtained under those terms stay under them.
