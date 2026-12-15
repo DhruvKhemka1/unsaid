@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "unsaid"
-version = "0.2.0"
-description = "Find the context a message relies on but doesn't say, and the questions that recover it."
+version = "0.3.0"
+description = "Check whether a conclusion follows from what was said, what it quietly assumes, and where it breaks."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "LicenseRef-unsaid"

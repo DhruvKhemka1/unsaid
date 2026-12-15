@@ -144,39 +144,53 @@ def render_logic(r: dict, style: Style) -> str:
     atoms = {a["id"]: a["text"] for a in r["atoms"]}
     out = [style("\n  Statements (each is either true or false):", "1")]
     out += [f"    {style(a, '1')}  {t}" for a, t in atoms.items()]
-    if r["premises"]:
+    said = [p for p in r["premises"] if p["kind"] != "background"]
+    built_in = [p for p in r["premises"] if p["kind"] == "background"]
+    if said:
         out.append(style("\n  What was said:", "1"))
-        width = max(len(p["formula"]) for p in r["premises"])
-        out += [f"    {p['formula']:<{width}}   \"{p['text']}\"" for p in r["premises"]]
+        width = max(len(p["formula"]) for p in said)
+        out += [f"    {p['formula']:<{width}}   \"{p['text']}\"{'  (' + p['note'] + ')' if p.get('note') else ''}" for p in said]
+    if built_in:
+        out.append(style("\n  Built in (true by what the words mean, never said):", "1"))
+        out += [f"    {p['formula']}   {p['text']}" for p in built_in]
     if r["candidates"]:
         out.append(style("\n  Taken for granted (never said):", "1"))
         out += [f"    {c['formula']}   {c['text']}" for c in r["candidates"]]
-    for i, c in enumerate(r["checks"], 1):
+    for c in r["checks"]:
         concl = c["conclusion"]
         label, color = VERDICT[c["verdict"]]
-        out.append(style(f"\n  Conclusion {i}: \"{concl['text']}\"  ({concl['formula']})", "1"))
+        out.append(style(f"\n  So: \"{concl['text']}\"  ({concl['formula']})", "1"))
         out.append("    " + style(label, color + ";1"))
-        if c["verdict"] == "follows" and c["relies_on"]:
-            used = ", ".join(r["premises"][j]["formula"] for j in c["relies_on"] if j < len(r["premises"]))
-            if used:
-                out.append(f"    It needs: {used}")
-        if c["counterexample"]:
-            world = ", ".join(f"{a} {_tf(v, style)}" for a, v in c["counterexample"].items())
-            out.append(f"    Counterexample: {world}")
-            out.append("      everything said is true there, but the conclusion is false.")
+        depth = 0
+        for step in c["steps"]:
+            if step["do"] == "suppose":
+                out.append(f"    Suppose {step['text']}.")
+                depth = 1
+                continue
+            if step["do"] == "case":
+                out.append(f"    If {step['text']}:")
+                depth = 1
+                continue
+            rule = step["rule"] if step["kind"] == "background" else f"\"{step['rule']}\""
+            why = "said" if step["do"] == "given" and step["kind"] == "stated" else rule
+            out.append(f"    {'  ' * depth}- {step['text']}   {style('(' + why + ')', '2')}")
+        if c["verdict"] == "does not follow" and c["counterexample"]:
+            out.append("    Everything said could be true, and the conclusion still false:")
+            out += [f"      {_tf(c['counterexample'][a], style)}  {atoms[a]}" for a in c["relevant"]]
         for f in c["flaws"]:
-            out.append(f"    • {style(f['type'], '33')}: {f['message']}")
+            if f["type"] not in ("hidden-assumption",):
+                out.append(f"    • {style(f['type'], '33')}: {f['message']}")
         if c["assumption_sets"]:
-            out.append("    It would follow only if you also assume:")
-            for n, group in enumerate(c["assumption_sets"], 1):
-                alts = "  or  " if n > 1 else ""
-                for s_ in group:
-                    out.append(f"      {alts}{s_['formula']}   ({s_['text']})")
+            out.append("    It would follow if this were also true:")
+            for n, group in enumerate(c["assumption_sets"]):
+                out += [f"      {'or  ' if n else ''}{s_['text']}   ({s_['formula']})" for s_ in group]
     for f in r["flaws"]:
         out.append(f"\n  • {style(f['type'], '33')}: {f['message']}")
     if r.get("informal_flaws"):
-        out.append(style("\n  Other problems (Claude's judgement, not proven):", "1"))
-        out += [f"    • \"{f['quote']}\": {f['problem']}" for f in r["informal_flaws"]]
+        out.append(style("\n  Worth questioning (spotted in the wording, not proven):", "1"))
+        out += [f"    • {f.get('type', 'unclear')}, \"{f['quote']}\": {f['problem']}" for f in r["informal_flaws"]]
+    if r.get("unused"):
+        out.append("\n  Not used, since it isn't about anyone named: " + "; ".join(f'"{u}"' for u in r["unused"]))
     lean = r.get("lean_result")
     if r["checks"]:
         if lean is None:

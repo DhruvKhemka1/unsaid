@@ -183,22 +183,14 @@ LOGIC_SCHEMA = {
 
 
 def argument_from_dict(data: dict, source: str = "claude"):
-    """Build a checkable Argument from Claude's (or any) JSON extraction."""
-    from .logic import Argument, FormulaError, Statement, parse
+    """Build a checkable Argument from Claude's JSON extraction."""
+    from .logic import FormulaError
+    from .logic import argument_from_dict as build
 
     try:
-        atoms = {a["id"].strip(): a["text"].strip() for a in data.get("atoms", [])}
-        premises = [Statement(parse(p["formula"]), p["text"], "stated") for p in data.get("premises", [])]
-        conclusions = [Statement(parse(c["formula"]), c["text"], "conclusion")
-                       for c in data.get("conclusions", [])]
-        candidates = [Statement(parse(a["formula"]), a["text"], "assumed", "context")
-                      for a in data.get("assumptions", [])]
-        arg = Argument(atoms, premises, conclusions, candidates,
-                       list(data.get("informal_flaws", [])), source=source)
-        arg.validate()
-    except (FormulaError, KeyError, TypeError, AttributeError) as e:
+        return build(data, source)
+    except FormulaError as e:
         raise ClaudeError(f"Claude's logic extraction couldn't be read: {e}") from e
-    return arg
 
 
 def extract_argument_with_claude(message: str, background: str = "", setting: str = "remote",

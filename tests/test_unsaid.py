@@ -331,25 +331,28 @@ def test_site_build_has_page_and_browser_engine_files(tmp_path):
     spec = importlib.util.spec_from_file_location("build_site", Path(__file__).parent.parent / "scripts" / "build_site.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    root = mod.build(tmp_path / "site")
-    # the landing page sits at the root; the analyzer under app/
-    for f in mod.SITE_FILES:
-        assert (root / f).exists()
-    assert 'href="app/"' in (root / "index.html").read_text()
-    assert (root / "favicon.svg").exists() and (root / ".nojekyll").exists()
-    out = root / "app"
+    out = mod.build(tmp_path / "site")
     page = (out / "index.html").read_text()
     for f in mod.PY_FILES:
         assert (out / "py" / "unsaid" / f).exists()
         assert f'"{f}"' in page  # the page's file list matches the build
-    assert (out / "favicon.svg").exists()
+    assert (out / "favicon.svg").exists() and (out / ".nojekyll").exists()
+    # the page used to live under app/; old links still land on it, with their argument
+    assert 'location.replace("../" + location.hash)' in (out / "app" / "index.html").read_text()
     # the page is stamped with a build hash so cached analyzer files can't go stale
     assert 'const BUILD = "dev"' not in page
     import re
     stamp = re.search(r'const BUILD = "([0-9a-f]{12})"', page)
     assert stamp, "build hash missing"
-    out2 = mod.build(tmp_path / "site2") / "app"
-    assert stamp.group(1) in (out2 / "index.html").read_text()  # same files, same stamp
+    assert stamp.group(1) in (mod.build(tmp_path / "site2") / "index.html").read_text()  # same files, same stamp
+    # the published Python files work on their own, as they must in the browser
+    import subprocess
+    import sys
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); from unsaid.api import Api; "
+            "r = Api().handle('/api/logic', {'message': 'All men are mortal. Socrates is a man. So Socrates is mortal.',"
+            " 'lean': False}); print(r['checks'][0]['verdict'], len(r['checks'][0]['steps']))")
+    run = subprocess.run([sys.executable, "-I", "-c", code, str(out / "py")], capture_output=True, text=True)
+    assert run.stdout.split() == ["follows", "2"], run.stderr
 
 
 def test_browser_engine_modules_import_nothing_unavailable():

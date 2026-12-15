@@ -8,3 +8,6 @@ build/
 .env
 .claude/
 _site/
+
+# downloaded corpora with their own licences (FOLIO is CC BY-SA); never committed
+data/external/

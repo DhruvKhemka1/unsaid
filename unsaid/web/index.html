@@ -4,528 +4,373 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>unsaid</title>
-<meta name="description" content="Find the context a message relies on but doesn't say, and check whether its conclusion actually follows. Type or speak a message to try it.">
-<meta property="og:title" content="unsaid: hear what your message leaves out">
-<meta property="og:description" content="Find the context a message relies on but doesn't say, and check whether its conclusion actually follows.">
+<meta name="description" content="Write an argument the way you'd say it. unsaid checks every way the world could be and tells you whether your conclusion follows, what it quietly assumes, and where it breaks.">
+<meta property="og:title" content="unsaid: does your conclusion actually follow?">
+<meta property="og:description" content="Write an argument the way you'd say it. See whether it holds, what it assumes, and where it breaks.">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400..600&family=Funnel+Sans:wght@300..600&display=swap" rel="stylesheet">
 <style>
-  /* ---------- tokens: an editor's proof sheet ---------- */
-  :root {
-    --paper: #f3efe6; --sheet: #fbf9f4; --ink: #15120f; --ink-2: #463f38; --muted: #7d746a;
-    --rule: #ddd5c7; --rule-2: #e9e3d7;
-    --accent: #e0531d; --accent-ink: #b83f10; --accent-soft: #fbe3d6;
-    --back-reference: #a12aa6; --unresolved-reference: #b26a00; --vague-object: #0b7488;
-    --hidden-details: #2a4fd1; --fuzzy: #2a7d3c;
-    --good: #2a7d3c; --ok: #b26a00; --bad: #c8361a;
-    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-    --lift: 0 1px 0 rgba(21, 18, 15, .04), 0 18px 40px -24px rgba(21, 18, 15, .28);
-    --radius: 6px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --paper: #11100e; --sheet: #1a1815; --ink: #efe9de; --ink-2: #cdc4b8; --muted: #958b80;
-      --rule: #34302a; --rule-2: #26231f;
-      --accent: #ff7a45; --accent-ink: #ff9a6e; --accent-soft: #3b2117;
-      --back-reference: #e58ae8; --unresolved-reference: #f3b54a; --vague-object: #4fd1e3;
-      --hidden-details: #9db4ff; --fuzzy: #7fd88f;
-      --good: #7fd88f; --ok: #f3b54a; --bad: #ff8466;
-      --lift: 0 1px 0 rgba(0, 0, 0, .3), 0 18px 40px -20px rgba(0, 0, 0, .7);
-    }
-  }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  html { scroll-behavior: smooth; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--sans);
-         -webkit-font-smoothing: antialiased; }
-  a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-  code { font-family: var(--mono); font-size: .88em; }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
-  @media (max-width: 640px) { .wrap { padding: 0 18px; } }
-  ::selection { background: var(--accent-soft); }
+:root {
+  --black: #000; --ink: #fff; --soft: #b4b4bd; --dim: #85858f; --line: #232328; --raise: #0d0d10;
+  --blue: #3b7bff; --violet: #8b45ff; --magenta: #ff2f88; --orange: #ff7a1f; --gold: #ffd048;
+  --yes: #7fe3b0; --no: #ff8a72;
+  --spectrum: linear-gradient(100deg, var(--gold), var(--orange) 25%, var(--magenta) 52%, var(--violet) 76%, var(--blue));
+  --display: "Funnel Display", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --text: "Funnel Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--black); scroll-behavior: smooth; scroll-padding-top: 90px; }
+body { margin: 0; color: var(--ink); font: 400 17px/1.55 var(--text); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, .verdict { font-family: var(--display); font-weight: 500; letter-spacing: -.035em; line-height: 1.04; text-wrap: balance; }
+h2 { font-size: clamp(34px, 4.6vw, 62px); }
+a { color: inherit; text-underline-offset: 4px; text-decoration-color: #555; }
+a:hover { text-decoration-color: #fff; }
+button, textarea, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
 
-  /* mono labels, the "proof marks" of the page */
-  .tag, .label, h3, .eyebrow { font: 500 11.5px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-  .tag b { color: var(--accent); font-weight: 600; }
+/* nav */
+.nav { position: fixed; z-index: 20; inset: 0 0 auto; padding: 18px 0; pointer-events: none; }
+.nav::before { content: ""; position: absolute; inset: 0 0 -26px; background: linear-gradient(#000 70%, transparent); opacity: 0; transition: opacity .25s; }
+.nav.down::before { opacity: 1; }
+.nav .wrap { position: relative; display: flex; align-items: center; justify-content: space-between; }
+.nav a, .nav nav { pointer-events: auto; }
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 600 22px/1 var(--display); letter-spacing: -.03em; }
+.brand svg { width: 30px; height: 30px; }
+.brand .un { color: transparent; -webkit-text-stroke: .9px #fff; }
+.pill-nav { display: flex; gap: 2px; padding: 5px; border-radius: 99px; background: rgba(22, 22, 26, .72); border: 1px solid #2c2c33;
+            backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.pill-nav a { padding: 8px 16px; border-radius: 99px; text-decoration: none; font-size: 15px; color: var(--soft); transition: color .2s, background .2s; }
+.pill-nav a:hover { color: #fff; background: #26262c; }
+.gh { padding: 9px 4px; font-size: 15px; text-decoration: none; color: var(--soft); }
+.gh:hover { color: #fff; }
 
-  /* ---------- header ---------- */
-  header.top { border-bottom: 1px solid var(--rule); }
-  header .bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-top: 18px; padding-bottom: 16px; }
-  .brandcol { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
-  .brand svg { width: 32px; height: 32px; }
-  .wordmark { font: 600 27px/1 var(--serif); letter-spacing: -.02em; }
-  .mark .solid { fill: var(--ink); } .mark .ring { stroke: var(--accent); }
-  /* "un" in outline: what's unsaid is only sketched in */
-  .wordmark .un { color: transparent; -webkit-text-stroke: 1px var(--ink); }
-  nav { display: flex; gap: 4px; padding-top: 2px; }
-  nav a { text-decoration: none; white-space: nowrap; font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase;
-          color: var(--ink-2); padding: 7px 10px; border-radius: 4px; }
-  nav a:hover { color: var(--ink); background: var(--rule-2); }
-  @media (max-width: 640px) { nav .hide-sm { display: none; } }
+/* hero: the tool and the orb */
+.hero { position: relative; padding: 132px 0 72px; }
+.hero::before { content: ""; position: absolute; inset: 0 0 auto; height: 620px; pointer-events: none;
+  background: radial-gradient(46% 62% at 6% 0, rgba(38, 74, 170, .42), transparent 70%),
+              radial-gradient(34% 52% at 42% 0, rgba(140, 24, 78, .34), transparent 72%),
+              radial-gradient(44% 60% at 100% 0, rgba(150, 92, 22, .38), transparent 70%); }
+.hero .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: 40px 56px; align-items: center; }
+h1 { font-size: clamp(42px, 5.3vw, 76px); max-width: 12.5ch; }
+.sub { margin-top: 20px; color: var(--soft); font-size: 19px; max-width: 46ch; }
 
-  /* the Predicates / Conclusion switch */
-  .modeswitch { display: inline-flex; align-items: center; gap: 10px; user-select: none;
-                font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .modeswitch .lbl { cursor: pointer; transition: color .15s; }
-  .modeswitch .lbl.on { color: var(--ink); }
-  .switch { position: relative; width: 44px; height: 24px; border-radius: 999px; border: 1.5px solid var(--ink); padding: 0;
-            cursor: pointer; background: var(--sheet); transition: background .2s; flex: none; }
-  .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
-  .switch .knob { position: absolute; top: 2.5px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
-                  background: var(--ink); transition: transform .2s, background .2s; }
-  .switch[aria-checked="true"] .knob { transform: translateX(19px); background: var(--sheet); }
-  @media (prefers-reduced-motion: reduce) { .switch, .switch .knob { transition: none; } }
+.composer { margin-top: 32px; border-radius: 26px; background: rgba(13, 13, 16, .86); border: 1px solid #2c2c33; padding: 8px; transition: border-color .2s; }
+.composer:focus-within { border-color: #6a6a76; }
+.composer textarea { display: block; width: 100%; min-height: 122px; max-height: 420px; resize: none; border: 0; outline: 0; background: none;
+                     padding: 16px 18px 8px; font-size: 20px; line-height: 1.5; }
+.composer textarea::placeholder { color: #7b7b86; }
+.bar { display: flex; align-items: center; gap: 8px; padding: 6px; flex-wrap: wrap; }
+.status { color: var(--dim); font-size: 14.5px; flex: 1; min-width: 80px; padding: 0 6px; }
+.btn { border-radius: 99px; border: 1px solid #34343c; background: #16161a; padding: 11px 19px; font-weight: 500; font-size: 16px; line-height: 1.2; transition: background .2s, border-color .2s; }
+.btn:hover:not(:disabled) { background: #25252b; border-color: #50505a; }
+.btn:disabled { opacity: .45; cursor: default; }
+.go { position: relative; isolation: isolate; background: #fff; color: #000; border-color: #fff; padding-inline: 24px; }
+.go:hover:not(:disabled) { background: #fff; border-color: #fff; }
+.go::before { content: ""; position: absolute; z-index: -2; inset: -9px; border-radius: 99px; background: var(--spectrum); filter: blur(15px); opacity: .62; transition: opacity .25s, inset .25s; }
+.go::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 99px; background: #fff; }
+.go:hover::before { opacity: 1; inset: -13px; }
+.mic { display: inline-flex; gap: 9px; align-items: center; }
+.mic i { width: 9px; height: 9px; border-radius: 50%; background: var(--magenta); }
+.mic[aria-pressed="true"] { border-color: var(--magenta); }
+.mic[aria-pressed="true"] i { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.7); opacity: .5; } }
 
-  /* ---------- hero ---------- */
-  .hero { padding-top: 56px; padding-bottom: 36px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px 56px; align-items: end; }
-  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding-top: 36px; padding-bottom: 26px; } }
-  h1 { font: 400 clamp(44px, 7.2vw, 92px)/.98 var(--serif); letter-spacing: -.035em; margin: 0; }
-  h1 em { font-style: italic; color: var(--accent); }
-  h1 .br { color: var(--accent); font-weight: 300; font-family: var(--sans); letter-spacing: 0; margin: 0 .04em; }
-  .sub { font-size: 18px; line-height: 1.55; color: var(--ink-2); margin: 0 0 8px; max-width: 44ch; }
-  .sub-wrap { border-left: 2px solid var(--accent); padding-left: 18px; }
-  .sub-wrap .eyebrow { display: block; margin-bottom: 10px; color: var(--accent-ink); }
+.orb { position: relative; aspect-ratio: 1; width: 100%; max-width: 540px; margin-inline: auto; }
+.orb canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: crosshair; }
+.orb-say { text-align: center; color: var(--soft); font-size: 17px; min-height: 96px; max-width: 42ch; margin: 4px auto 0; text-wrap: balance; }
+.orb-say b { color: #fff; font-weight: 500; }
+.orb-say strong { display: block; font: 500 32px/1.15 var(--display); letter-spacing: -.03em; color: #fff; margin-bottom: 6px; }
+.tip { position: absolute; z-index: 5; width: max-content; max-width: 290px; pointer-events: none; background: rgba(16, 16, 20, .94); border: 1px solid #3a3a44;
+       border-radius: 14px; padding: 12px 14px; font-size: 14.5px; line-height: 1.45; transform: translate(-50%, calc(-100% - 16px)); }
+.tip p { color: var(--dim); margin-bottom: 5px; }
+.tip li { color: #e9e9ee; }
+.tip ul { margin: 0; padding-left: 17px; }
 
-  /* ---------- the workbench ---------- */
-  .bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 22px; align-items: start; }
-  @media (max-width: 960px) { .bench { grid-template-columns: 1fr; } }
-  .sheet, .card { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--lift); }
-  .compose { padding: 18px 20px 20px; position: sticky; top: 16px; }
-  @media (max-width: 960px) { .compose { position: static; } }
-  .sheet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+/* the answer */
+.answer { padding: 24px 0 40px; transition: opacity .2s; }
+.answer.stale { opacity: .38; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 30px; }
+.picks button { border: 1px solid var(--line); background: none; border-radius: 99px; padding: 8px 16px; color: var(--soft); font-size: 15.5px; text-align: left; }
+.picks button[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; }
+.verdict { font-size: clamp(44px, 7vw, 96px); }
+.claim { margin-top: 14px; font-size: 22px; line-height: 1.4; color: var(--soft); max-width: 50ch; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 56px 72px; margin-top: 52px; align-items: start; }
+h3 { font: 500 23px/1.25 var(--display); letter-spacing: -.02em; }
+.block + .block { margin-top: 44px; }
+.hint { color: var(--dim); font-size: 15.5px; margin-top: 5px; max-width: 54ch; }
 
-  /* a legal pad: ruled lines and a red margin */
-  textarea { width: 100%; resize: vertical; color: inherit; border: 1px solid var(--rule); border-radius: 4px; }
-  #msg { min-height: 160px; padding: 6px 14px 6px 52px; font: 21px/32px var(--serif);
-         background-color: var(--sheet);
-         background-image:
-           linear-gradient(90deg, transparent 38px, color-mix(in srgb, var(--accent) 55%, transparent) 38px,
-                           color-mix(in srgb, var(--accent) 55%, transparent) 39.5px, transparent 39.5px),
-           repeating-linear-gradient(180deg, transparent 0 31px, var(--rule-2) 31px 32px);
-         background-position: 0 0, 0 6px; background-attachment: local; }
-  textarea:focus, input:focus, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--ink); background: transparent;
-         color: inherit; border-radius: 4px; padding: 7px 14px; font: 500 12.5px var(--mono); letter-spacing: .06em;
-         text-transform: uppercase; cursor: pointer; }
-  .btn:hover:not(:disabled) { background: var(--ink); color: var(--sheet); }
-  .btn:disabled { opacity: .4; cursor: not-allowed; }
-  .btn.primary { background: var(--ink); color: var(--sheet); }
-  .btn.primary:hover { background: var(--accent); border-color: var(--accent); }
-  .mic .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
-  .mic[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-  .mic[aria-pressed="true"] .dot { animation: pulse 1s ease-in-out infinite; }
-  @keyframes pulse { 50% { transform: scale(1.7); opacity: .4; } }
-  @media (prefers-reduced-motion: reduce) { .mic[aria-pressed="true"] .dot { animation: none; } }
-  .status { color: var(--muted); font-size: 13.5px; }
-  .controls { display: grid; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--rule); }
-  .controls > div { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .controls .label { min-width: 132px; }
-  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
-  .seg button { border: 0; border-right: 1px solid var(--rule); background: transparent; color: var(--ink-2); padding: 5px 12px;
-                font: 14px var(--sans); cursor: pointer; }
-  .seg button:last-child { border-right: 0; }
-  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
-  details { margin-top: 14px; font-size: 14px; color: var(--ink-2); }
-  summary { cursor: pointer; }
-  details textarea { min-height: 70px; margin-top: 8px; padding: 10px 12px; font: 15px/1.5 var(--sans); background: var(--paper); }
-  .examples { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .examples .label { margin-right: 4px; }
-  .chip { border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2); border-radius: 3px;
-          padding: 3px 9px; font: italic 14px var(--serif); cursor: pointer; text-align: left; }
-  .chip:hover { color: var(--ink); border-color: var(--ink); }
+.steps { list-style: none; margin: 20px 0 0; padding: 0; }
+.steps li { position: relative; padding: 0 0 22px 30px; }
+.steps li::before { content: ""; position: absolute; left: 4px; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--dot, #fff); }
+.steps li::after { content: ""; position: absolute; left: 8px; top: 22px; bottom: -4px; width: 1px; background: #34343c; }
+.steps li:last-child { padding-bottom: 0; }
+.steps li:last-child::after { display: none; }
+.steps .t { font-size: 20px; line-height: 1.4; }
+.steps .w { color: var(--dim); font-size: 15.5px; }
+.steps li.suppose::before, .steps li.case::before { background: #000; border: 2px solid #fff; }
+.steps li.last::before { background: var(--spectrum); box-shadow: 0 0 0 5px #000, 0 0 22px 7px rgba(255, 47, 136, .55); }
 
-  /* ---------- the reading (results) ---------- */
-  .reading { display: grid; gap: 18px; min-width: 0; }
-  .card { padding: 22px 24px; }
-  .card:empty { display: none; }
-  .marked { font: 23px/1.8 var(--serif); }
-  mark { color: inherit; background: color-mix(in srgb, currentColor 12%, transparent);
-         box-shadow: inset 0 -2px 0 currentColor; padding: 1px 2px; border-radius: 2px; }
-  mark span { color: var(--ink); }
-  mark sup { font: 600 10.5px var(--mono); color: currentColor; margin-left: 2px; vertical-align: super; line-height: 0; }
-  .score { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; align-items: center; margin: 22px 0 2px;
-           padding-top: 18px; border-top: 1px solid var(--rule); }
-  .num { font: 400 52px/1 var(--serif); letter-spacing: -.03em; font-variant-numeric: tabular-nums; grid-row: span 2; }
-  .num small { font: 500 12px var(--mono); color: var(--muted); letter-spacing: .06em; margin-left: 4px; }
-  .verdict { font: 500 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
-  .meter { height: 10px; background: var(--rule-2); position: relative; overflow: hidden; border-radius: 1px; }
-  .meter::after { content: ""; position: absolute; inset: 0;
-                  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--sheet) calc(10% - 2px) 10%); }
-  .meter > div { height: 100%; transition: width .3s ease; }
-  h3 { margin: 28px 0 12px; display: flex; align-items: center; gap: 10px; }
-  h3::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
-  .card > h3:first-child { margin-top: 0; }
-  ul.gaps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
-  ul.gaps li { display: grid; grid-template-columns: 24px 1fr; gap: 0 12px; }
-  ul.gaps .n { width: 22px; height: 22px; border: 1.5px solid currentColor; border-radius: 50%;
-               display: grid; place-items: center; font: 600 11px var(--mono); margin-top: 2px; }
-  .phrase { font: 600 17px var(--serif); color: var(--ink); }
-  .cat { margin-left: 6px; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-  .missing { color: var(--ink-2); font-size: 14.5px; }
-  ol.qs { padding-left: 0; margin: 0; display: grid; gap: 14px; list-style: none; counter-reset: q; }
-  ol.qs li { counter-increment: q; padding-left: 34px; position: relative; font: 17px/1.5 var(--serif); }
-  ol.qs li::before { content: "Q" counter(q); position: absolute; left: 0; top: 3px; font: 600 11px var(--mono); color: var(--accent); }
-  ol.qs input { display: block; width: 100%; margin-top: 8px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--rule);
-                border-radius: 0; font: 15px var(--sans); background: transparent; color: inherit; }
-  ol.qs input:focus { outline: 0; border-bottom: 2px solid var(--accent); }
-  .clarified, .rewrite { margin-top: 14px; padding: 14px 16px; border-radius: 4px; background: var(--paper);
-                         border-left: 3px solid var(--good); font: 19px/1.6 var(--serif); }
-  .clarified .label { display: block; margin-bottom: 6px; }
-  .rewrite { border-left-color: var(--accent); }
-  .rewrite b { color: var(--accent); font-weight: 600; }
-  .feedback { font: 21px/1.5 var(--serif); margin: 0 0 16px; }
-  .fine { color: var(--muted); font-size: 14px; margin: 18px 0 0; }
-  .empty { color: var(--good); font: italic 19px var(--serif); }
-  .err { color: var(--bad); }
-  .stale { opacity: .5; }
-  .loading { color: var(--muted); margin: 0; font: italic 17px var(--serif); }
-  body.logic .clarity-only { display: none; }
+.world { margin: 20px 0 0; padding: 0; list-style: none; }
+.world li { display: flex; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 19px; line-height: 1.4; }
+.world li span { flex: none; width: 46px; font-size: 15px; padding-top: 2px; color: var(--dim); }
+.world li.off span { color: var(--no); }
+.world li.on span { color: var(--yes); }
 
-  /* logic mode */
-  .atoms { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
-  .atom { display: flex; gap: 10px; align-items: baseline; border: 1px solid var(--rule); border-radius: 4px;
-          padding: 8px 12px; background: var(--paper); font: 16px var(--serif); }
-  .atom b, .tf b { font: 600 12px var(--mono); }
-  .atom b { color: var(--accent); }
-  code.f { font: 500 13.5px var(--mono); background: var(--paper); border: 1px solid var(--rule); border-radius: 3px;
-           padding: 1px 7px; white-space: nowrap; }
-  ul.said { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-  ul.said li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-  ul.said .q { color: var(--ink-2); font: italic 16px var(--serif); }
-  .concl { border: 1px solid var(--rule); border-radius: 4px; padding: 16px 18px; margin-top: 14px; background: var(--paper);
-           position: relative; }
-  .concl .head { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; font: 19px/1.4 var(--serif); }
-  .pill, .stamp { font: 700 11.5px var(--mono); text-transform: uppercase; letter-spacing: .12em; border: 2px solid currentColor;
-                  border-radius: 3px; padding: 3px 8px; transform: rotate(-2deg); display: inline-block; white-space: nowrap; }
-  .v-follows .pill { color: var(--good); }
-  .v-not .pill, .v-contra .pill { color: var(--bad); }
-  .v-premises .pill { color: var(--ok); }
-  .concl h4 { margin: 16px 0 8px; font: 500 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
-  .world { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tf { display: inline-flex; gap: 6px; align-items: baseline; border-radius: 3px; padding: 3px 9px; font-size: 14px;
-        border: 1px solid transparent; }
-  .tf.t { background: color-mix(in srgb, var(--good) 13%, transparent); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
-  .tf.f { background: color-mix(in srgb, var(--bad) 13%, transparent); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
-  .tf .v { font: 700 10.5px var(--mono); letter-spacing: .06em; }
-  .tf.t .v { color: var(--good); } .tf.f .v { color: var(--bad); }
-  ul.flaws { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; color: var(--ink-2); }
-  ul.flaws b { color: var(--ink); }
-  .alt { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 8px 0 4px; }
-  details.lean { margin-top: 20px; border-top: 1px solid var(--rule); padding-top: 14px; }
-  details.lean summary { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-  details.lean pre { margin-top: 10px; max-height: 360px; overflow: auto; white-space: pre; }
-  .lean-ok { color: var(--good); } .lean-bad { color: var(--bad); }
-  .back-reference { color: var(--back-reference); } .unresolved-reference { color: var(--unresolved-reference); }
-  .vague-object { color: var(--vague-object); } .hidden-details { color: var(--hidden-details); }
-  .fuzzy { color: var(--fuzzy); }
+.grant { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 12px; padding: 16px 16px 16px 22px; border-radius: 20px;
+         background: var(--raise); border: 1px solid var(--line); }
+.grant p { font-size: 19px; line-height: 1.4; }
+.grant .btn { flex: none; }
+.or { color: var(--dim); font-size: 15px; margin: 12px 0 0 22px; }
 
-  /* ---------- editorial sections ---------- */
-  section.block { padding-top: 110px; }
-  @media (max-width: 640px) { section.block { padding-top: 76px; } }
-  .sec-head { display: grid; grid-template-columns: 120px 1fr; gap: 8px 24px; margin-bottom: 34px; padding-top: 18px;
-              border-top: 1.5px solid var(--ink); }
-  @media (max-width: 760px) { .sec-head { grid-template-columns: 1fr; } }
-  .sec-head .tag { padding-top: 10px; }
-  h2 { font: 400 clamp(32px, 4.6vw, 52px)/1.05 var(--serif); letter-spacing: -.03em; margin: 0 0 14px; }
-  h2 em { color: var(--accent); }
-  .lead { color: var(--ink-2); font-size: 18px; max-width: 60ch; margin: 0; }
+.flaw { margin-top: 18px; }
+.flaw b { font-weight: 500; }
+.flaw p { color: var(--soft); }
+.flaw q { color: var(--soft); }
 
-  .story { display: grid; grid-template-columns: 1.3fr 1fr; gap: 44px; align-items: start; }
-  @media (max-width: 860px) { .story { grid-template-columns: 1fr; gap: 26px; } }
-  blockquote { margin: 0; font: italic clamp(26px, 3.2vw, 36px)/1.45 var(--serif); letter-spacing: -.01em; }
-  blockquote .gap { font-style: normal; color: var(--accent); }
-  blockquote .gap::before { content: "["; font-family: var(--sans); font-weight: 300; }
-  blockquote .gap::after { content: "]"; font-family: var(--sans); font-weight: 300; }
-  .story p { color: var(--ink-2); font-size: 17px; margin: 0 0 14px; }
-  .story cite { display: block; margin-top: 16px; font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase;
-                color: var(--muted); font-style: normal; }
+.said { list-style: none; margin: 14px 0 0; padding: 0; }
+.said li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 15px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.said li.off .s { color: #6d6d77; text-decoration: line-through; text-decoration-color: #55555e; }
+.said .s { font-size: 18px; line-height: 1.42; }
+.said .n { color: var(--dim); font-size: 14.5px; }
+.said .concl { color: #fff; }
+.formula { grid-column: 1; justify-self: start; border: 0; background: none; padding: 2px 0; color: var(--dim); font-size: 15px; border-bottom: 1px dashed #44444e; text-align: left; }
+.formula:hover { color: #fff; border-color: #fff; }
+.fedit { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.fedit input { flex: 1; min-width: 160px; background: #000; border: 1px solid #4a4a55; border-radius: 12px; padding: 9px 13px; }
+.fedit .err { flex-basis: 100%; }
+.sw { width: 44px; height: 26px; border-radius: 99px; border: 1px solid #44444e; background: #16161a; padding: 0; position: relative; transition: background .2s; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #85858f; transition: transform .2s, background .2s; }
+.sw[aria-checked="true"] { background: #fff; border-color: #fff; }
+.sw[aria-checked="true"]::after { transform: translateX(18px); background: #000; }
+.key { margin: 14px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 16px; color: var(--soft); }
+.key dt { color: #fff; font-weight: 500; }
+.key dd { margin: 0; }
 
-  .legend { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
-  @media (max-width: 960px) { .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 520px) { .legend { grid-template-columns: 1fr; } }
-  .kind { padding: 20px 20px 22px 0; border-bottom: 1px solid var(--rule); }
-  .kind + .kind { padding-left: 20px; border-left: 1px solid var(--rule); }
-  @media (max-width: 960px) { .kind, .kind + .kind { padding: 18px 16px 20px 0; border-left: 0; } }
-  .kind .k { font: 600 11px var(--mono); letter-spacing: .1em; }
-  .kind h4 { margin: 8px 0 8px; font: 600 16px var(--sans); color: var(--ink); }
-  .kind p.eg { font: italic 17px/1.5 var(--serif); margin: 0 0 8px; color: inherit; }
-  .kind .eg span { box-shadow: inset 0 -2px 0 currentColor; background: color-mix(in srgb, currentColor 12%, transparent); padding: 0 2px; }
-  .kind p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; padding: 17px 0; font-size: 18px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--dim); font-size: 22px; line-height: 1; }
+details[open] summary::after { content: "–"; }
+details .in { padding-bottom: 22px; color: var(--soft); }
+pre { margin: 12px 0 0; padding: 18px 20px; border-radius: 16px; background: #08080a; border: 1px solid var(--line); font: 13.5px/1.65 var(--code); color: #d6d6de;
+      overflow: auto; max-height: 380px; white-space: pre; tab-size: 2; }
+.ok { color: var(--yes); } .err { color: var(--no); }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 40px; }
 
-  .two { display: grid; grid-template-columns: 1fr 1.05fr; gap: 44px; align-items: center; }
-  @media (max-width: 900px) { .two { grid-template-columns: 1fr; gap: 28px; } }
-  .two .lead + .lead { margin-top: 14px; }
-  figure.proof { margin: 0; background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius);
-                 box-shadow: var(--lift); padding: 22px 24px; position: relative; }
-  .proof .said-line { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 8px 0; font: 18px var(--serif); }
-  .proof .said-line .ix { font: 600 11px var(--mono); color: var(--muted); min-width: 22px; }
-  .proof hr { border: 0; border-top: 1.5px solid var(--ink); margin: 8px 0 8px 32px; }
-  .proof .therefore { font: italic 20px var(--serif); }
-  .proof .stamp { margin-left: auto; color: var(--bad); font-size: 13px; padding: 5px 10px; transform: rotate(-6deg);
-                  font-style: normal; }
-  .proof figcaption { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--rule); font-size: 14.5px; color: var(--ink-2); }
-  .proof figcaption .label { display: block; margin-bottom: 6px; }
+/* how it works: one orb, four beats */
+.how { padding: 150px 0 0; }
+.how-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; margin-top: 30px; }
+.how .orb { position: sticky; top: calc(50vh - min(260px, 22vw)); max-width: 520px; align-self: start; }
+.beat { min-height: 74vh; display: flex; flex-direction: column; justify-content: center; opacity: .28; transition: opacity .35s; }
+.beat.on { opacity: 1; }
+.beat h3 { font-size: clamp(27px, 3vw, 40px); letter-spacing: -.03em; line-height: 1.12; text-wrap: balance; }
+.beat p { margin-top: 14px; color: var(--soft); font-size: 19px; max-width: 42ch; }
+.hatch { height: 62px; margin-top: 130px; border-block: 1px solid #1b1b20; background: repeating-linear-gradient(135deg, transparent 0 8px, #1b1b20 8px 9px); }
 
-  .settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--rule); }
-  @media (max-width: 760px) { .settings { grid-template-columns: 1fr; } }
-  .setting { padding: 20px 22px 22px 0; border-bottom: 1px solid var(--rule); }
-  .setting + .setting { padding-left: 22px; border-left: 1px solid var(--rule); }
-  @media (max-width: 760px) { .setting + .setting { padding-left: 0; border-left: 0; } }
-  .setting h4 { margin: 6px 0 6px; font: 400 26px var(--serif); letter-spacing: -.01em; }
-  .setting p { margin: 0; color: var(--ink-2); font-size: 15px; }
-  .weight { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+/* arguments that sound right */
+.traps { padding: 120px 0 0; }
+.traps .intro, .sure .intro { color: var(--soft); font-size: 20px; max-width: 54ch; margin-top: 18px; }
+.trap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; gap: 28px; align-items: center; width: 100%; text-align: left; padding: 24px 0;
+        border: 0; border-bottom: 1px solid var(--line); background: none; }
+.traps .list { margin-top: 44px; border-top: 1px solid var(--line); }
+.trap .q { font: 500 clamp(20px, 2vw, 27px)/1.3 var(--display); letter-spacing: -.02em; color: #d9d9e0; transition: color .2s; }
+.trap .r { color: var(--dim); font-size: 16.5px; line-height: 1.45; }
+.trap .c { color: var(--soft); font-size: 15.5px; border: 1px solid #34343c; border-radius: 99px; padding: 8px 16px; transition: .2s; white-space: nowrap; }
+.trap:hover .q { color: #fff; }
+.trap:hover .c { background: #fff; color: #000; border-color: #fff; }
 
-  pre { background: #15120f; color: #efe9de; border-radius: 4px; padding: 18px 20px; overflow-x: auto;
-        font: 13.5px/1.7 var(--mono); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #2c2823; }
-  pre .c { color: #9a8f83; }
-  pre .p { color: #ff7a45; user-select: none; }
-  .uses { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 26px 20px; }
-  .uses > div { min-width: 0; }
-  .uses > .wide { grid-column: 1 / -1; }
-  .uses h4 { margin: 0 0 10px; font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
-  .uses p { color: var(--ink-2); font-size: 15px; margin: 10px 0 0; max-width: 70ch; }
+/* how sure */
+.sure { padding: 140px 0 0; }
+.sure-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: start; margin-top: 8px; }
+.tally { margin-top: 22px; display: grid; grid-template-columns: repeat(17, 1fr); gap: 7px; }
+.tally i { aspect-ratio: 1; border-radius: 50%; background: #26262c; }
+.tally i.r { background: var(--c); }
+.tally i.w { background: #000; border: 2px solid #fff; }
+.legend { margin-top: 22px; display: grid; gap: 7px; color: var(--soft); font-size: 16.5px; }
+.legend span { display: flex; gap: 12px; align-items: baseline; }
+.legend i { flex: none; width: 11px; height: 11px; border-radius: 50%; background: #3a3a42; }
+.legend i.r { background: var(--spectrum); } .legend i.w { background: #000; border: 2px solid #fff; }
+.sure p + p { margin-top: 18px; }
+.sure .body { color: var(--soft); font-size: 18px; max-width: 48ch; }
 
-  footer { margin-top: 120px; padding: 28px 0 44px; border-top: 1.5px solid var(--ink); color: var(--muted); font-size: 14px; }
-  footer .wrap { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px 40px; }
-  @media (max-width: 760px) { footer .wrap { grid-template-columns: 1fr; } }
-  footer p { margin: 0; }
-  footer .sig { display: flex; align-items: center; gap: 10px; color: var(--ink-2); }
-  footer .sig svg { width: 22px; height: 22px; flex: none; }
+.own { padding: 140px 0 0; }
+.own-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 64px; align-items: center; }
+.own p { color: var(--soft); margin-top: 18px; font-size: 19px; max-width: 44ch; }
+
+footer { margin-top: 150px; padding: 44px 0 52px; border-top: 1px solid var(--line); color: var(--dim); font-size: 15.5px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 20px 48px; justify-content: space-between; }
+footer p { max-width: 62ch; }
+
+@media (max-width: 940px) {
+  .hero { padding-top: 104px; }
+  .hero .wrap, .cols, .sure-grid, .own-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero .orb { max-width: 400px; }
+  .how-grid { display: flex; flex-direction: column; gap: 0; }
+  .how .orb { order: -1; align-self: stretch; top: 64px; width: 100%; max-width: none; aspect-ratio: auto; height: min(72vw, 330px); z-index: 1; background: #000; }
+  .how .orb canvas { inset: 0 auto auto 50%; width: auto; height: 100%; aspect-ratio: 1; transform: translateX(-50%); }
+  .beat { min-height: 66vh; justify-content: flex-end; }
+  .trap { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .trap .c { justify-self: start; margin-top: 4px; }
+}
+@media (max-width: 560px) {
+  .wrap { width: calc(100% - 36px); }
+  .pill-nav { display: none; }
+  .composer textarea { font-size: 18px; }
+  .status:empty { display: none; }
+  .go { margin-left: auto; }
+  .grant { flex-direction: column; align-items: flex-start; }
+  .how, .traps, .sure, .own { padding-top: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="wrap bar">
-    <div class="brandcol">
-      <a class="brand" href="#top" aria-label="unsaid home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring" cx="32" cy="17" r="8" fill="none" stroke-width="5" pathLength="48" stroke-dasharray="4.5 3.5" stroke-dashoffset="2.25"/><circle class="solid" cx="16" cy="45" r="10"/><circle class="solid" cx="48" cy="45" r="10"/></svg><span class="wordmark"><span class="un">un</span>said</span></a>
-      <div class="modeswitch">
-        <span class="lbl on" data-mode="clarity" id="lblPredicates">Predicates</span>
-        <button class="switch" id="modeSwitch" role="switch" aria-checked="false"
-                aria-label="Check whether the conclusion follows"><span class="knob"></span></button>
-        <span class="lbl" data-mode="logic" id="lblConclusion">Conclusion</span>
-      </div>
-    </div>
-    <nav>
-      <a href="#try">Try it</a>
-      <a class="hide-sm" href="#how">How it works</a>
-      <a class="hide-sm" href="#use">Install</a>
-      <a href="https://github.com/DhruvKhemka1/unsaid">GitHub</a>
-    </nav>
-  </div>
-</header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="spec" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd048"/><stop offset=".4" stop-color="#ff2f88"/><stop offset="1" stop-color="#3b7bff"/></linearGradient>
+  <symbol id="mark" viewBox="0 0 64 64"><circle cx="32" cy="17" r="8" fill="none" stroke="url(#spec)" stroke-width="5" pathLength="48" stroke-dasharray="4.5 3.5" stroke-dashoffset="2.25"/><circle cx="16" cy="45" r="10" fill="#fff"/><circle cx="48" cy="45" r="10" fill="#fff"/></symbol>
+</defs></svg>
+
+<header class="nav"><div class="wrap">
+  <a class="brand" href="#top" aria-label="unsaid, back to top"><svg aria-hidden="true"><use href="#mark"/></svg><span aria-hidden="true"><span class="un">un</span>said</span></a>
+  <nav class="pill-nav" aria-label="Main"><a href="#how">How it works</a><a href="#traps">Try a tricky one</a><a href="#sure">How sure is it?</a></nav>
+  <a class="gh" href="https://github.com/DhruvKhemka1/unsaid">GitHub</a>
+</div></header>
 
 <main id="top">
-  <section class="wrap hero" id="try">
-    <h1 id="headline">Hear what your message <span class="br">[</span><em>leaves out</em><span class="br">]</span></h1>
-    <div class="sub-wrap">
-      <span class="eyebrow" id="eyebrow">Say it so they can help</span>
-      <p class="sub" id="sub">Type or speak a message. unsaid marks the words that lean on context only you have, and suggests the questions that would fill it in.</p>
+  <section class="hero"><div class="wrap">
+    <div>
+      <h1>Does your conclusion actually follow?</h1>
+      <p class="sub">Write an argument the way you'd say it. unsaid checks every way things could be, and shows you the one where you're wrong.</p>
+      <form class="composer" id="form">
+        <textarea id="msg" aria-label="Your argument" placeholder="Give your reasons, then your conclusion. “…so it must have rained.”"></textarea>
+        <div class="bar">
+          <button class="btn mic" type="button" id="mic" aria-pressed="false"><i></i><span id="micLabel">Speak</span></button>
+          <button class="btn" type="button" id="askClaude" hidden>Read it with Claude</button>
+          <span class="status" id="status" role="status"></span>
+          <button class="btn go" id="go">Check it</button>
+        </div>
+      </form>
     </div>
-  </section>
-
-  <section class="wrap bench" aria-label="Try unsaid">
-    <div class="sheet compose">
-      <div class="sheet-head"><span class="tag" id="composeTag"><b>¶</b> Your message</span></div>
-      <textarea id="msg" aria-label="Message" placeholder="Type, paste, or press Speak and say it, e.g. “I installed it as you said but it doesn't work”"></textarea>
-      <div class="row">
-        <button class="btn mic" id="mic" aria-pressed="false"><span class="dot"></span><span id="micLabel">Speak</span></button>
-        <button class="btn" id="askClaude" hidden>Ask Claude</button>
-        <span class="status" id="status" role="status"></span>
-      </div>
-      <div class="controls clarity-only">
-        <div><span class="label">Listener is</span>
-          <span class="seg" data-name="setting">
-            <button data-v="remote" aria-pressed="true">on the phone</button>
-            <button data-v="in-person" aria-pressed="false">beside you</button>
-            <button data-v="ai" aria-pressed="false">an AI</button>
-          </span></div>
-        <div><span class="label">Shared background</span>
-          <span class="seg" data-name="shared">
-            <button data-v="low" aria-pressed="false">low</button>
-            <button data-v="medium" aria-pressed="true">medium</button>
-            <button data-v="high" aria-pressed="false">high</button>
-          </span></div>
-      </div>
-      <details>
-        <summary>Add the earlier conversation (optional)</summary>
-        <textarea id="ctx" aria-label="Earlier conversation" placeholder="Anything the listener has already seen. Names here count as already said."></textarea>
-      </details>
-      <div class="examples"><span class="label">Try</span><span id="examples" style="display:contents"></span></div>
+    <div>
+      <div class="orb" id="orb"><canvas aria-hidden="true"></canvas><div class="tip" hidden></div></div>
+      <p class="orb-say" id="say" aria-live="polite"></p>
     </div>
+  </div></section>
 
-    <div class="reading results">
-      <div class="card" id="claude" aria-live="polite"></div>
-      <div class="card" id="result" aria-live="polite"></div>
-    </div>
-  </section>
+  <section class="answer wrap" id="answer" aria-live="polite" hidden></section>
 
-  <section class="block wrap" id="story">
-    <div class="sec-head"><span class="tag"><b>01</b> Origin</span><h2>The sentence that started it</h2></div>
-    <div class="story">
-      <blockquote>“I installed <span class="gap">it</span> <span class="gap">as you said</span>, and texted <span class="gap">it</span> to do <span class="gap">the legal thing</span> but <span class="gap">it</span> <span class="gap">doesn't work</span>.”</blockquote>
+  <section class="how wrap" id="how">
+    <h2>Every dot is a way things could be.</h2>
+    <div class="how-grid">
       <div>
-        <p>A mom on the phone, asking for help. She knew which app, which phone, what she typed and what “the legal thing” was. None of it made it into the sentence.</p>
-        <p>Everyone talks this way. Once you know something well, you forget the listener doesn't. It derails family tech support, customer service, and every chat with an AI that can't see your screen.</p>
-        <cite>Six gaps in one sentence</cite>
+        <div class="beat on" data-beat="0"><h3>Start with everything possible</h3><p>Take three facts: it rained, the sprinkler ran, the street is wet. Each is true or false, so there are eight ways things could be. Each patch of the sphere is one of them.</p></div>
+        <div class="beat" data-beat="1"><h3>Each reason rules some out</h3><p>“If it rained, the street is wet.” That switches off every world where it rained and the street stayed dry.</p></div>
+        <div class="beat" data-beat="2"><h3>What's left is all you've earned</h3><p>“The street is wet.” The dry ones go too. Only the worlds that fit everything you said are still lit.</p></div>
+        <div class="beat" data-beat="3"><h3>One white patch is enough</h3><p>“So it rained.” In colour, you're right. In white, everything you said is true and you're still wrong: the sprinkler did it. If no white is left, your conclusion follows.</p></div>
       </div>
+      <div class="orb" id="orb2"><canvas aria-hidden="true"></canvas></div>
     </div>
   </section>
 
-  <section class="block wrap" id="how">
-    <div class="sec-head"><span class="tag"><b>02</b> Predicates</span>
-      <div><h2>Five ways context goes missing</h2>
-      <p class="lead">Each mark is one small, readable rule. Nothing is a black box: every flag says what's missing and what to ask.</p></div></div>
-    <div class="legend">
-      <div class="kind back-reference"><span class="k">Mark 1</span><h4>Back-reference</h4><p class="eg"><span>as you said</span>, <span>same as last time</span></p><p>Points to a conversation the listener may not remember, or never saw.</p></div>
-      <div class="kind unresolved-reference"><span class="k">Mark 2</span><h4>Unclear reference</h4><p class="eg"><span>it</span>, <span>they</span>, <span>there</span></p><p>The speaker knows what it means. The sentence never says.</p></div>
-      <div class="kind vague-object"><span class="k">Mark 3</span><h4>Vague object</h4><p class="eg"><span>the app</span>, <span>the legal thing</span></p><p>Names a category, not the actual thing.</p></div>
-      <div class="kind hidden-details"><span class="k">Mark 4</span><h4>Hidden details</h4><p class="eg"><span>installed</span>, <span>paid</span>, <span>texted</span></p><p>Reports an action but skips how, where and which.</p></div>
-      <div class="kind fuzzy"><span class="k">Mark 5</span><h4>Fuzzy</h4><p class="eg"><span>doesn't work</span>, <span>later</span></p><p>A judgement where an observation would help.</p></div>
-    </div>
+  <div class="hatch" aria-hidden="true"></div>
+
+  <section class="traps wrap" id="traps">
+    <h2>Arguments that sound right</h2>
+    <p class="intro">Some of these hold and some don't. Decide first, then check.</p>
+    <div class="list" id="traplist"></div>
   </section>
 
-  <section class="block wrap" id="logic">
-    <div class="sec-head"><span class="tag"><b>03</b> Conclusion</span><h2>Does the conclusion <em>actually</em> follow?</h2></div>
-    <div class="two">
+  <section class="sure wrap" id="sure">
+    <h2>How sure is it?</h2>
+    <div class="sure-grid">
       <div>
-        <p class="lead">Flip the switch under the logo to <b>Conclusion</b>. unsaid turns the message into statements that are each true or false, then checks every combination.</p>
-        <p class="lead">You see whether each conclusion is proved, a counterexample when it isn't, the unstated assumptions it would need, and named flaws like affirming the consequent. Each check is also written out as a Lean 4 proof you can verify yourself.</p>
-      </div>
-      <figure class="proof" aria-label="Example: a conclusion that doesn't follow">
-        <div class="said-line"><span class="ix">1</span><span>If <span class="tf t"><b>A</b> it rains</span> then <span class="tf t"><b>B</b> the street is wet</span></span></div>
-        <div class="said-line"><span class="ix">2</span><span><span class="tf t"><b>B</b> the street is wet</span></span></div>
-        <hr>
-        <div class="said-line therefore"><span class="ix">∴</span><span>so <span class="tf t"><b>A</b> it rained</span></span><span class="stamp">Doesn't follow</span></div>
-        <figcaption><span class="label">Counterexample</span>
-          <span class="tf f"><b>A</b> <span class="v">FALSE</span></span> <span class="tf t"><b>B</b> <span class="v">TRUE</span></span>
-          &nbsp;A sprinkler wets the street on a dry day. Affirming the consequent.</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="block wrap" id="listener">
-    <div class="sec-head"><span class="tag"><b>04</b> Listener</span>
-      <div><h2>Vagueness isn't always a bug</h2>
-      <p class="lead">“Hand me that one” is perfectly clear when you're pointing. So every gap is weighed by who's listening and how much they already know.</p></div></div>
-    <div class="settings">
-      <div class="setting"><span class="weight">Every gap counts</span><h4>On the phone</h4><p>Call, text or email. The listener sees nothing.</p></div>
-      <div class="setting"><span class="weight">Pointing forgiven</span><h4>Beside you</h4><p>They can see the screen, so “it” and “this” mostly land.</p></div>
-      <div class="setting"><span class="weight">Memory weighs most</span><h4>An AI</h4><p>No memory of your other chats. “Like you said” and “the bug we discussed” count the most.</p></div>
-    </div>
-  </section>
-
-  <section class="block wrap" id="use">
-    <div class="sec-head"><span class="tag"><b>05</b> Install</span>
-      <div><h2>Use it anywhere</h2>
-      <p class="lead">A small Python package with no dependencies. This page runs the same code in your browser.</p></div></div>
-    <div class="uses">
-      <div>
-        <h4>Command line</h4>
-<pre><span class="p">$ </span>pip install git+https://github.com/DhruvKhemka1/unsaid
-<span class="p">$ </span>unsaid "I paid them already"
-<span class="p">$ </span>unsaid "Fix the bug we talked about" --setting ai
-<span class="p">$ </span>unsaid logic "If it rains, the street is wet. The street is wet, so it rained."</pre>
+        <p class="intro">The checking is exact. Reading English is the hard part, so that's what we measure.</p>
+        <p class="body" style="margin-top:22px">On 204 reasoning problems it had never seen, written by experts, unsaid gave a firm yes or no to 21 and got 19 of them right. For the rest it said the conclusion doesn't follow from what it could read, which is right for about a third of them.</p>
+        <p class="body">So trust a firm answer more than a “doesn't follow”. And always glance at how it read you: if a line is wrong, fix it on the spot and it checks again.</p>
       </div>
       <div>
-        <h4>Python</h4>
-<pre>from unsaid import analyze
+        <div class="tally" id="tally" role="img" aria-label="204 problems: 19 firm and right, 2 firm and wrong, 183 not firm"></div>
+        <div class="legend"><span><i class="r"></i>Firm answer, right: 19</span><span><i class="w"></i>Firm answer, wrong: 2</span><span><i></i>No firm answer: 183</span></div>
+      </div>
+    </div>
+  </section>
 
-r = analyze("I paid them already")
-r.clarity          <span class="c"># 19.2</span>
-r.top_questions()  <span class="c"># ["When you say 'them', …", …]</span></pre>
-      </div>
-      <div class="wide">
-        <h4>Speak it, with feedback from Claude</h4>
-<pre><span class="p">$ </span>pip install "unsaid[llm] @ git+https://github.com/DhruvKhemka1/unsaid"
-<span class="p">$ </span>ant auth login   <span class="c"># or set ANTHROPIC_API_KEY</span>
-<span class="p">$ </span>unsaid serve --claude --open</pre>
-        <p>Runs this page on your machine. When you finish speaking, Claude suggests how to say it so the listener can help. Each request uses your Claude API credits.</p>
-      </div>
+  <section class="own wrap" id="own">
+    <div class="own-grid">
+      <div><h2>Check it yourself</h2>
+        <p>Every answer comes with a proof in Lean, the language mathematicians use to check theirs. Install unsaid and Lean verifies each one as you go.</p>
+        <p>What you type is checked on your own device.</p></div>
+      <pre>pip install git+https://github.com/DhruvKhemka1/unsaid
+
+unsaid logic "All men are mortal. Socrates is a man.
+              So Socrates is mortal."
+
+unsaid serve --open</pre>
     </div>
   </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <p id="footnote">Highlighting is rule-based and runs on your device. Speech is transcribed by your browser's built-in speech recognition, which may send audio to the browser maker. <span id="claudeNote"></span></p>
-    <p class="sig"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring" cx="32" cy="17" r="8" fill="none" stroke-width="5" pathLength="48" stroke-dasharray="4.5 3.5" stroke-dashoffset="2.25"/><circle class="solid" cx="16" cy="45" r="10"/><circle class="solid" cx="48" cy="45" r="10"/></svg>
-      <span>© 2026 Dhruv Khemka · <a href="https://github.com/DhruvKhemka1/unsaid">Source</a> · <a href="https://github.com/DhruvKhemka1/unsaid/blob/main/LICENSE">License</a>: free to use with credit, everything else by permission</span></p>
-  </div>
-</footer>
+<footer><div class="wrap">
+  <p id="footnote">Typed text is checked on your device. Speech is turned into text by your browser, which may send the audio to whoever makes it. <span id="claudeNote"></span></p>
+  <p>© 2026 Dhruv Khemka. <a href="https://github.com/DhruvKhemka1/unsaid/blob/main/LICENSE">Free to use with credit</a>. <a href="https://github.com/DhruvKhemka1/unsaid">Source</a></p>
+</div></footer>
 
 <script>
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 // Replaced with a content hash by scripts/build_site.py, so a page never runs
 // with analyzer files from an older build left in the browser cache.
 const BUILD = "dev";
-const PY_FILES = ["__init__.py", "detectors.py", "analyze.py", "api.py", "logic.py", "argument.py"];
-const LOGIC_EXAMPLES = [
-  "I installed it as you said, so it should work. It doesn't work, so you must have told me wrong.",
-  "If it rains, the street is wet. The street is wet, so it rained.",
-  "If the app is installed, it works. It doesn't work, so the app isn't installed.",
-  "The meeting is at 3pm because Priya said so.",
-  "If you study, you pass. You didn't study, therefore you won't pass.",
+const PY_FILES = ["__init__.py", "detectors.py", "analyze.py", "api.py", "words.py", "logic.py", "explain.py", "argument.py"];
+const FIRST = "If it rained, the street is wet. The street is wet. So it rained.";
+const TRAPS = [
+  ["Every student who studies passes the exam. Omar studies. So Omar passes the exam.", "One small thing nobody mentioned."],
+  ["No reptiles have fur. All snakes are reptiles. So no snakes have fur.", "Two rules, chained."],
+  ["All dogs are animals. All cats are animals. So all cats are dogs.", "Obviously wrong. Can you say why?"],
+  ["Some politicians are liars. Sam is a politician. So Sam is a liar.", "Poor Sam."],
+  ["I'm having tea or coffee. I'm having tea. So I'm not having coffee.", "Depends what you mean by “or”."],
+  ["You can't vote unless you are 18. Mia is not 18. So Mia can't vote.", "A rule with an “unless”."],
+  ["Ann is taller than Bo. Bo is taller than Cy. So Cy is taller than Ann.", "Round and round."],
+  ["We've already spent two years on this project, so we should finish it.", "You've heard this one at work."],
 ];
-const CLARITY_EXAMPLES = [
-  "I installed it as you said, and texted it to do the legal thing but it doesn't work",
-  "Same as last time, the app is broken again.",
-  "Fix the bug we talked about yesterday",
-  "I paid them already",
-  "I texted 'summarize my lease' to Claude on my iPhone using the Sonnet model.",
-];
-const LABEL = {
-  "back-reference": "points to an earlier conversation",
-  "unresolved-reference": "unclear reference",
-  "vague-object": "names a category, not a thing",
-  "hidden-details": "skips how / where / which",
-  "fuzzy": "judgement, not observation",
-};
 const $ = (id) => document.getElementById(id);
-const state = { mode: "clarity", setting: "remote", shared: "medium", spoken: false, claude: false, claudeFor: null };
-const examples = () => state.mode === "logic" ? LOGIC_EXAMPLES : CLARITY_EXAMPLES;
-const VERDICT = {
-  "follows": ["v-follows", "Follows"],
-  "does not follow": ["v-not", "Doesn't follow"],
-  "contradicted": ["v-contra", "Contradicted"],
-  "premises contradict": ["v-premises", "Contradictory statements"],
-};
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cap = (s) => !s || /^(?:x|w\d*) /.test(s) ? s : s[0].toUpperCase() + s.slice(1);   // "x is a snake" keeps its x
 
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-
-function payload(extra = {}) {
-  return { message: $("msg").value, context: $("ctx").value,
-           setting: state.setting, shared: state.shared, ...extra };
-}
-
-// ---- engines: the local server, or the same Python running in the browser ----
-const serverEngine = {
-  name: "server",
-  async call(path, body) {
-    const r = await fetch(path.slice(1), { method: "POST", headers: {"Content-Type": "application/json"},
-                                           body: JSON.stringify(body) });
-    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
-    return r.json();
-  },
-};
-
-const browserEngine = {
-  name: "browser",
-  ready: null,
+// ---- the same Python, on a local server or inside the browser ----
+const serverEngine = { name: "server", async call(path, body) {
+  const r = await fetch(path.slice(1), { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) });
+  const out = await r.json();
+  if (!r.ok) throw new Error(out.error || r.statusText);
+  return out;
+} };
+const browserEngine = { name: "browser", ready: null,
   load() {
     this.ready ??= (async () => {
       const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
       const py = await loadPyodide({ indexURL: PYODIDE });
       py.FS.mkdirTree("/home/pyodide/unsaid");
       await Promise.all(PY_FILES.map(async (f) => {
-        const r = await fetch(`py/unsaid/${f}?v=${BUILD}`, BUILD === "dev" ? { cache: "no-store" } : {});
-        if (!r.ok) throw new Error("couldn't load " + f);
-        py.FS.writeFile("/home/pyodide/unsaid/" + f, await r.text());
+        for (let tries = 1; ; tries++) {      // one dropped download shouldn't stop the checker
+          try {
+            const r = await fetch(`py/unsaid/${f}?v=${BUILD}`, BUILD === "dev" ? { cache: "no-store" } : {});
+            if (!r.ok) throw new Error(`${f}: ${r.status}`);
+            py.FS.writeFile("/home/pyodide/unsaid/" + f, await r.text());
+            return;
+          } catch (e) { if (tries === 4) throw e; await new Promise((ok) => setTimeout(ok, 300 * tries)); }
+        }
       }));
       py.runPython(`
 import json, sys
@@ -543,333 +388,372 @@ def _call(path, body):
     return this.ready;
   },
   async call(path, body) {
-    const fn = await this.load();
-    const out = JSON.parse(fn(path, JSON.stringify(body)));
-    if (out.error === "not found") throw new Error("This page is newer than the analyzer your browser cached. Please reload the page.");
+    const out = JSON.parse((await this.load())(path, JSON.stringify(body)));
     if (out.error) throw new Error(out.error);
     return out.ok;
-  },
-};
-
-let engine = null;
+  } };
+let engine = null, claudeOn = false;
 const engineReady = (async () => {
   try {
     const r = await fetch("api/config");
     if (!r.ok) throw new Error();
     const cfg = await r.json();
-    engine = serverEngine;
-    state.claude = cfg.claude;
-    $("askClaude").hidden = !cfg.claude;
-    $("claudeNote").textContent = cfg.claude
-      ? `Claude feedback is on (${cfg.model}): Ask Claude, or finishing speaking, sends the message to the Claude API.`
-      : "Start with `unsaid serve --claude` to also get feedback from Claude.";
+    engine = serverEngine; claudeOn = cfg.claude;
+    $("askClaude").hidden = !claudeOn;
+    if (claudeOn) $("claudeNote").textContent = `“Read it with Claude” sends your text to the Claude API (${cfg.model}).`;
   } catch {
     engine = browserEngine;
-    $("claudeNote").textContent = "Spoken feedback from Claude needs the local version (unsaid serve --claude), since an API key can't live in a public page.";
-    $("result").innerHTML = `<p class="loading">Loading the analyzer in your browser (a few seconds, the first time)…</p>`;
-    await browserEngine.load().catch((e) => {
-      $("result").innerHTML = `<p class="err">Couldn't load the in-browser analyzer: ${esc(e.message)}</p>`;
-      throw e;
-    });
+    $("status").textContent = "Getting ready…";
+    await engine.load();
+    $("status").textContent = "";
   }
 })();
+engineReady.catch((e) => { $("status").innerHTML = `<span class="err">The checker didn't finish loading. Check your connection and reload the page. (${esc(e.message)})</span>`; });
 
-// ---- rendering ----
-// number gaps like footnotes, in the order they first appear in the message
-const firstAt = (g) => Math.min(...g.spans.map(([a]) => a), Infinity);
-const inReadingOrder = (gaps) => [...gaps].sort((x, y) => firstAt(x) - firstAt(y));
-
-function marked(message, gaps) {
-  // gaps arrive in reading order; each one's first span carries its number
-  const spans = gaps.flatMap((g, i) => g.spans.map(([a, b], k) => [a, b, g.category, k === 0 ? i + 1 : 0]))
-                    .sort((x, y) => x[0] - y[0]);
-  let out = "", last = 0;
-  for (const [a, b, cat, n] of spans) {
-    if (a < last) continue;
-    out += esc(message.slice(last, a)) +
-      `<mark class="${cat}" title="${esc(LABEL[cat] || cat)}"><span>${esc(message.slice(a, b))}</span>${n ? `<sup>${n}</sup>` : ""}</mark>`;
-    last = b;
+// ---- the orb: every patch is one way things could be ----
+const holds = (t, w) => {
+  switch (t[0]) {
+    case "atom": return !!w[t[1]];
+    case "not": return !holds(t[1], w);
+    case "and": return holds(t[1], w) && holds(t[2], w);
+    case "or": return holds(t[1], w) || holds(t[2], w);
+    case "imp": return !holds(t[1], w) || holds(t[2], w);
+    default: return holds(t[1], w) === holds(t[2], w);
   }
-  return out + esc(message.slice(last));
-}
-
-function color(c) { return c >= 70 ? "var(--good)" : c >= 45 ? "var(--ok)" : "var(--bad)"; }
-
-function render(r) {
-  if (!r.message.trim()) { $("result").innerHTML = ""; return; }
-  const gaps = inReadingOrder(r.gaps);
-  let h = `<div class="marked">${marked(r.message, gaps)}</div>
-    <div class="score"><span class="num" style="color:${color(r.clarity)}">${r.clarity}<small>/100</small></span>
-      <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${r.clarity}" aria-label="Clarity">
-        <div style="width:${r.clarity}%;background:${color(r.clarity)}"></div></div>
-      <span class="verdict">${esc(r.verdict)}</span></div>`;
-  if (!r.gaps.length) {
-    h += `<p class="empty" style="margin-top:16px">Nothing important seems to be missing for this listener.</p>`;
-  } else {
-    h += `<h3>What's unsaid</h3><ul class="gaps">` + gaps.map((g, i) =>
-      `<li class="${g.category}"><span class="n">${i + 1}</span><div><span class="phrase">“${esc(g.phrase)}”${g.count > 1 ? " ×" + g.count : ""}</span>
-       <span class="cat">${esc(LABEL[g.category] || g.category)}</span>
-       <div class="missing">missing: ${esc(g.missing.join(", "))}</div></div></li>`).join("") + `</ul>`;
-    h += `<h3>Best questions to ask</h3><ol class="qs">` + r.top_questions.map((q) =>
-      `<li>${esc(q)}<input data-q="${esc(q)}" aria-label="Answer: ${esc(q)}" placeholder="If you're the speaker, answer here (optional)"></li>`).join("") +
-      `</ol><div class="row"><button class="btn primary" id="clarify">Fill in the gaps</button></div><div id="clar"></div>`;
-  }
-  if (r.probably_fine.length) {
-    h += `<p class="fine">Probably fine for this listener: ${r.probably_fine.map((g) => "“" + esc(g.phrase) + "”").join(", ")}</p>`;
-  }
-  $("result").innerHTML = h;
-  const btn = $("clarify");
-  if (btn) btn.onclick = clarify;
-}
-
-async function clarify() {
-  const answers = {};
-  document.querySelectorAll("ol.qs input").forEach((i) => { if (i.value.trim()) answers[i.dataset.q] = i.value; });
-  const res = await engine.call("/api/clarify", payload({ answers }));
-  $("clar").innerHTML = `<div class="clarified"><div class="label">Clarified · clarity ${res.before} → ${res.after}</div>${esc(res.clarified)}</div>`;
-}
-
-let timer;
-function schedule() {
-  clearTimeout(timer);
-  timer = setTimeout(async () => {
-    try {
-      await engineReady;
-      if (!$("msg").value.trim()) { $("result").innerHTML = ""; return; }
-      if (state.mode === "logic") renderLogic(await engine.call("/api/logic", payload()), $("result"));
-      else render(await engine.call("/api/analyze", payload()));
-    }
-    catch (e) { if (engine) $("result").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
-  }, 160);
-}
-
-document.querySelectorAll(".seg").forEach((seg) => seg.addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-  state[seg.dataset.name] = b.dataset.v;
-  schedule();
-}));
-
-const SUB = {
-  clarity: "Type or speak a message. unsaid marks the words that lean on context only you have, and suggests the questions that would fill it in.",
-  logic: "Type or speak an argument. unsaid splits it into true/false statements, checks whether each conclusion really follows, and lists what you'd have to assume.",
 };
-
-function switchMode(mode) {
-  if (mode === state.mode) return;
-  state.mode = mode;
-  $("modeSwitch").setAttribute("aria-checked", mode === "logic");
-  $("lblPredicates").classList.toggle("on", mode !== "logic");
-  $("lblConclusion").classList.toggle("on", mode === "logic");
-  setMode(mode);
-  schedule();
+const HUES = [[255, 208, 72], [255, 122, 31], [255, 47, 136], [139, 69, 255], [59, 123, 255]];
+function hue(v) {
+  const x = Math.min(.999, Math.max(0, v)) * (HUES.length - 1), i = Math.floor(x), f = x - i;
+  return HUES[i].map((c, k) => Math.round(c + (HUES[i + 1][k] - c) * f));
 }
-$("modeSwitch").addEventListener("click", () => switchMode(state.mode === "logic" ? "clarity" : "logic"));
-document.querySelectorAll(".modeswitch .lbl").forEach((l) => l.addEventListener("click", () => switchMode(l.dataset.mode)));
-
-const HEAD = {
-  clarity: ["Hear what your message", "leaves out", "Say it so they can help", "Your message"],
-  logic: ["Check that the conclusion", "follows", "Say it so it holds up", "Your argument"],
-};
-
-function setMode(mode) {
-  const [lead, key, eyebrow, tag] = HEAD[mode];
-  $("headline").innerHTML = `${lead} <span class="br">[</span><em>${key}</em><span class="br">]</span>`;
-  $("eyebrow").textContent = eyebrow;
-  $("composeTag").innerHTML = `<b>¶</b> ${tag}`;
-  $("sub").textContent = SUB[mode];
-  const before = mode === "logic" ? CLARITY_EXAMPLES : LOGIC_EXAMPLES;
-  document.body.classList.toggle("logic", mode === "logic");
-  if (!$("msg").value.trim() || before.includes($("msg").value)) $("msg").value = examples()[0];
-  showExamples();
-  $("askClaude").textContent = mode === "logic" ? "Ask Claude to extract the logic" : "Ask Claude";
-  $("claude").innerHTML = "";
-}
-
-function showExamples() {
-  $("examples").innerHTML = examples().map((e, i) => `<button class="chip" data-i="${i}">${esc(e.length > 40 ? e.slice(0, 38) + "…" : e)}</button>`).join("");
-}
-$("msg").addEventListener("input", () => { if (!$("msg").value.trim()) state.spoken = false; markStale(); schedule(); });
-$("ctx").addEventListener("input", () => { markStale(); schedule(); });
-showExamples();
-$("examples").addEventListener("click", (e) => {
-  const b = e.target.closest(".chip"); if (!b) return;
-  $("msg").value = examples()[b.dataset.i]; state.spoken = false; markStale(); schedule();
-});
-$("msg").value = examples()[0]; schedule();
-
-// ---- logic mode ----
-function tf(id, text, value) {
-  return `<span class="tf ${value ? "t" : "f"}"><b>${esc(id)}</b>${text ? esc(text) : ""} <span class="v">${value ? "TRUE" : "FALSE"}</span></span>`;
-}
-
-function assumptionHtml(s, atoms) {
-  const lit = s.formula.match(/^(¬?)([A-Z][A-Z0-9_]*)$/);
-  if (lit) return tf(lit[2], atoms[lit[2]] + " ", !lit[1]);
-  return `<code class="f">${esc(s.formula)}</code> <span class="q">${esc(s.text)}</span>`;
-}
-
-function renderLogic(r, el, label = "") {
-  const atoms = Object.fromEntries(r.atoms.map((a) => [a.id, a.text]));
-  let h = label ? `<h3>${esc(label)}</h3>` : "";
-  h += `<h3>True / false statements</h3><div class="atoms">` +
-    r.atoms.map((a) => `<div class="atom"><b>${esc(a.id)}</b><span>${esc(a.text)}</span></div>`).join("") + `</div>`;
-  if (r.premises.length) {
-    h += `<h3>What was said</h3><ul class="said">` + r.premises.map((p) =>
-      `<li><code class="f">${esc(p.formula)}</code><span class="q">“${esc(p.text)}”</span></li>`).join("") + `</ul>`;
-  }
-  if (r.candidates.length) {
-    h += `<h3>Taken for granted (never said)</h3><ul class="said">` + r.candidates.map((c) =>
-      `<li>${assumptionHtml(c, atoms)}</li>`).join("") + `</ul>`;
-  }
-  r.checks.forEach((c, i) => {
-    const [cls, word] = VERDICT[c.verdict];
-    h += `<div class="concl ${cls}"><div class="head"><span class="pill">${word}</span>
-      <span>“${esc(c.conclusion.text)}”</span><code class="f">${esc(c.conclusion.formula)}</code></div>`;
-    if (c.verdict === "follows") {
-      const used = c.relies_on.map((j) => r.premises[j]).filter(Boolean);
-      h += `<p class="fine" style="margin-top:8px">${used.length ? "Proved from: " + used.map((p) => `<code class="f">${esc(p.formula)}</code>`).join(" ") + ". " : ""}Nothing unstated is needed.</p>`;
+class Orb {
+  constructor(el, count) {
+    this.el = el; this.canvas = el.querySelector("canvas"); this.ctx = this.canvas.getContext("2d"); this.tip = el.querySelector(".tip");
+    this.turn = this.aim = .5; this.mouse = null; this.focus = -1; this.seen = true;
+    const g = Math.PI * (3 - Math.sqrt(5));
+    this.pts = Array.from({ length: count }, (_, i) => {       // index 0 faces the viewer
+      const z = 1 - 2 * (i + .5) / count, r = Math.sqrt(1 - z * z), a = i * g;
+      return { x: Math.cos(a) * r, y: Math.sin(a) * r, z, lit: 1, white: 0, patch: 0, rgb: hue((Math.cos(a) * r * .55 + Math.sin(a) * r * .62 + 1) / 2) };
+    });
+    this.worlds = null;
+    new ResizeObserver(() => this.size()).observe(el);
+    new IntersectionObserver(([e]) => { this.seen = e.isIntersecting; if (this.seen) this.loop(); }).observe(el);
+    if (this.tip) {
+      this.canvas.addEventListener("pointermove", (e) => { const b = this.canvas.getBoundingClientRect(); this.mouse = [e.clientX - b.left, e.clientY - b.top]; if (still) this.draw(0); });
+      this.canvas.addEventListener("pointerleave", () => { this.mouse = null; this.tip.hidden = true; });
     }
-    if (c.counterexample) {
-      h += `<h4>A world where everything said is true, but this is false:</h4><div class="world">` +
-        Object.entries(c.counterexample).map(([a, v]) => tf(a, "", v)).join("") + `</div>`;
-    }
-    if (c.flaws.length) {
-      h += `<h4>Flaws</h4><ul class="flaws">` + c.flaws.map((f) => `<li><b>${esc(f.type)}:</b> ${esc(f.message)}</li>`).join("") + `</ul>`;
-    }
-    if (c.assumption_sets.length) {
-      h += `<h4>It only follows if you also assume:</h4>` + c.assumption_sets.map((g, k) =>
-        (k ? `<div class="alt">or instead</div>` : "") + `<ul class="said">` + g.map((s) => `<li>${assumptionHtml(s, atoms)}</li>`).join("") + `</ul>`).join("");
-    }
-    h += `</div>`;
-  });
-  if (r.flaws.length) {
-    h += `<h3>Overall</h3><ul class="flaws">` + r.flaws.map((f) => `<li><b>${esc(f.type)}:</b> ${esc(f.message)}</li>`).join("") + `</ul>`;
   }
-  if (r.informal_flaws && r.informal_flaws.length) {
-    h += `<h3>Other problems (Claude's judgement, not proven)</h3><ul class="flaws">` +
-      r.informal_flaws.map((f) => `<li><b>“${esc(f.quote)}”:</b> ${esc(f.problem)}</li>`).join("") + `</ul>`;
+  size() {
+    const d = Math.min(2, devicePixelRatio || 1); this.w = this.canvas.clientWidth;
+    this.canvas.width = this.canvas.height = this.w * d; this.ctx.setTransform(d, 0, 0, d, 0, 0); this.draw(performance.now());
   }
-  if (r.checks.length) {
-    const lr = r.lean_result;
-    const status = lr == null
-      ? (engine && engine.name === "browser"
-          ? "Checked exactly in your browser by trying every true/false combination. Paste this into Lean 4 (live.lean-lang.org) to verify it independently."
-          : "Lean isn't installed on this machine; checked exactly by trying every true/false combination. Run this file with Lean 4 to verify it independently.")
-      : lr.ok ? `<span class="lean-ok">Verified by Lean 4 ✓</span>` : `<span class="lean-bad">Lean 4 rejected this proof:</span> ${esc(lr.output)}`;
-    h += `<details class="lean"><summary>Lean 4 proof</summary><p class="fine">${status}</p>
-      <div class="row"><button class="btn" data-copy>Copy</button></div><pre>${esc(r.lean)}</pre></details>`;
+  /** atoms, the premises' trees in order, and the conclusion's tree (or null). */
+  show(atoms, premises, goal, opts = {}) {
+    const n = atoms.length, total = 2 ** Math.min(n, 10), all = [];
+    for (let k = 0; k < total; k++) {
+      const w = {};
+      atoms.forEach((a, i) => { w[a] = n <= 10 ? !((k >> i) & 1) : Math.random() < .5; });
+      all.push(w);
+    }
+    if (n > 10 && opts.counter) all[0] = opts.counter;
+    this.worlds = all.map((w) => {
+      const out = premises.findIndex((p) => !holds(p, w));
+      return { w, out, right: goal ? holds(goal, w) : true };
+    }).sort((a, b) => rank(a) - rank(b));
+    function rank(x) { return x.out < 0 ? (x.right ? 1 : 0) : 2 + premises.length - x.out; }
+    const M = this.worlds.length, g = Math.PI * (3 - Math.sqrt(5));
+    const seeds = this.worlds.map((_, i) => { const z = 1 - 2 * (i + .5) / M, r = Math.sqrt(1 - z * z), a = i * g; return [Math.cos(a) * r, Math.sin(a) * r, z]; });
+    for (const p of this.pts) {
+      let best = -2;
+      for (let i = 0; i < M; i++) { const s = seeds[i], d = s[0] * p.x + s[1] * p.y + s[2] * p.z; if (d > best) { best = d; p.patch = i; } }
+    }
+    this.start = performance.now(); this.beat = opts.beat ?? 620; this.judge = opts.judge ?? true; this.steps = premises.length;
+    this.focus = -1; if (still) { this.beat = 0; this.settle(); }
+    this.loop();
+    const left = this.worlds.filter((x) => x.out < 0);
+    this.aim = .35 + 1.05 * left.length / this.worlds.length * (left.length < this.worlds.length);
+    return { total: n <= 10 ? total : null, left: left.length, wrong: left.filter((x) => !x.right).length };
   }
-  el.innerHTML = h;
-  const copy = el.querySelector("[data-copy]");
-  if (copy) copy.onclick = () => navigator.clipboard.writeText(r.lean).then(() => { copy.textContent = "Copied"; });
+  want(p, now) {
+    if (!this.worlds) return [1, 0];
+    const x = this.worlds[p.patch], t = now - this.start;
+    if (x.out >= 0 && t > this.beat * (x.out + .6)) return [this.focus === x.out ? .34 : 0, 0];
+    return [1, this.judge && x.out < 0 && !x.right && t > this.beat * (this.steps + .6) ? 1 : 0];
+  }
+  settle() { for (const p of this.pts) [p.lit, p.white] = this.want(p, Infinity); }
+  loop() {
+    if (this.running) return;
+    this.running = true;
+    const frame = (t) => { this.draw(t); if (this.seen && !still) requestAnimationFrame(frame); else this.running = false; };
+    requestAnimationFrame(frame);
+  }
+  draw(t) {
+    const c = this.ctx, w = this.w; if (!w) return;
+    const R = w * .385, mid = w / 2; c.clearRect(0, 0, w, w);
+    c.strokeStyle = "#1d1d23"; c.lineWidth = 1; c.beginPath(); c.arc(mid, mid, w * .485, 0, 7); c.stroke();
+    const s = still ? 0 : t / 1000, a = s * .11, ca = Math.cos(a), sa = Math.sin(a), tx = Math.sin(s * .3) * .12 - this.turn * .62, ty = Math.cos(s * .23) * .14 - this.turn * .78;
+    this.turn += (this.aim - this.turn) * (still ? 1 : .03);
+    const cx = Math.cos(tx), sx = Math.sin(tx), cy = Math.cos(ty), sy = Math.sin(ty);
+    let near = null, nd = 15 * 15;
+    for (const p of this.pts) {
+      const [L, W] = this.want(p, still ? Infinity : t);
+      p.lit += (L - p.lit) * (still ? 1 : .085); p.white += (W - p.white) * (still ? 1 : .07);
+      let x = p.x * ca - p.y * sa, y = p.x * sa + p.y * ca, z = p.z;
+      const b = 1 + .055 * Math.sin(3.1 * x + s * .9) * Math.cos(2.7 * y - s * .7) + .035 * Math.sin(4.3 * z + s * 1.1);
+      [y, z] = [y * cx - z * sx, y * sx + z * cx]; [x, z] = [x * cy + z * sy, -x * sy + z * cy];
+      const k = 1 / (1.95 - z * .42) * 1.62, X = mid + x * b * R * k, Y = mid + y * b * R * k;
+      if (z < -.35) continue;
+      const depth = .3 + .7 * (z + .35) / 1.35, beat = p.white > .02 ? .5 + .5 * Math.sin(s * 2.6) : 0;
+      const r = (w / 590) * (.8 + 1.15 * p.lit * depth + p.white * (.75 + .4 * beat));
+      const m = p.white, g = 1 - p.lit, col = p.rgb.map((v) => Math.round((v + (255 - v) * m) * (1 - g) + 120 * g));
+      c.globalAlpha = Math.min(1, depth * (.36 + .64 * p.lit) + p.white * .4); c.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`;
+      c.beginPath(); c.arc(X, Y, r, 0, 7); c.fill();
+      if (this.mouse && z > 0) { const q = (X - this.mouse[0]) ** 2 + (Y - this.mouse[1]) ** 2; if (q < nd) { nd = q; near = [p, X, Y]; } }
+    }
+    c.globalAlpha = 1;
+    if (this.tip && this.worlds && this.names) {
+      this.tip.hidden = !near;
+      if (near) {
+        const x = this.worlds[near[0].patch];
+        const key = near[0].patch + "/" + this.start;
+        if (this.tipKey !== key) {
+          this.tipKey = key;
+          this.tip.innerHTML = `<p>${x.out >= 0 ? "Ruled out by what you said" : x.right ? "Fits what you said, and you're right" : "Fits what you said, and you're wrong"}</p><ul>` +
+            Object.entries(x.w).slice(0, 7).map(([id, v]) => `<li>${esc(cap(v ? this.names[id].text : this.names[id].negated))}</li>`).join("") + "</ul>";
+        }
+        this.tip.style.left = Math.min(w - 120, Math.max(120, near[1])) + "px"; this.tip.style.top = near[2] + "px";
+      }
+    }
+  }
 }
+const orb = new Orb($("orb"), 4400), orb2 = new Orb($("orb2"), 3600);
 
-// ---- Claude (local server only) ----
-function markStale() {
-  if ($("claude").innerHTML && state.claudeFor !== $("msg").value) $("claude").classList.add("stale");
-}
+// ---- state ----
+let now = null;      // the latest report, plus what the person changed
+let ask = 0;
 
-function rewriteHtml(text) {
-  return esc(text).replace(/\[([^\]]+)\]/g, "<b>[$1]</b>");
-}
+const VERDICT = { "follows": "It follows.", "does not follow": "It doesn't follow.", "contradicted": "It's ruled out.", "premises contradict": "Your reasons clash." };
+const FLAW = { "hidden-assumption": null, "contradicted": null, "contradiction": null, "circular": "Going in a circle", "empty": "True no matter what", "unsupported": "No reason given" };
 
-async function askClaude() {
-  const message = $("msg").value;
-  if (!state.claude || !message.trim()) return;
-  state.claudeFor = message;
-  $("askClaude").disabled = true;
-  $("claude").classList.remove("stale");
-  if (state.mode === "logic") {
-    $("claude").innerHTML = `<h3>Claude's extraction</h3><p class="loading">Turning the conversation into true/false statements…</p>`;
-    try {
-      const r = await engine.call("/api/logic", payload({ spoken: state.spoken, claude: true }));
-      if (state.claudeFor === message) renderLogic(r, $("claude"), "Extracted by Claude, checked by the logic engine");
-    } catch (e) {
-      $("claude").innerHTML = `<h3>Claude's extraction</h3><p class="err">${esc(e.message)}</p>`;
-    } finally {
-      $("askClaude").disabled = false;
-    }
-    return;
-  }
-  $("claude").innerHTML = `<h3>Claude's feedback</h3><p class="loading">Thinking about what's unsaid…</p>`;
+async function run(body, keep) {
+  const mine = ++ask;
+  $("go").disabled = true;
+  try { await engineReady; } catch { $("go").disabled = false; return; }
   try {
-    const c = await engine.call("/api/claude", payload({ spoken: state.spoken }));
-    if (state.claudeFor !== message) return;
-    let h = `<h3>Claude's feedback${state.spoken ? " · spoken" : ""}</h3><p class="feedback">${esc(c.feedback || "")}</p>`;
-    if (c.suggested_rewrite && c.suggested_rewrite.trim() !== message.trim()) {
-      h += `<div class="label">Try saying</div><div class="rewrite">${rewriteHtml(c.suggested_rewrite)}</div>`;
+    const r = await engine.call("/api/logic", { ...body, lean: false });
+    if (mine !== ask) return;
+    now = { ...(keep || { off: [], granted: [] }), r, pick: Math.min(keep?.pick || 0, Math.max(0, r.checks.length - 1)) };
+    $("status").textContent = "";
+    render();
+    if (engine.name === "server" && r.checks.length) {
+      const full = await engine.call("/api/logic", { ...body, claude: false, argument: body.claude ? argument() : body.argument });
+      if (mine === ask) { now.r.lean_result = full.lean_result; now.r.lean = full.lean; lean(); }
     }
-    if (c.questions && c.questions.length) {
-      h += `<h3>Claude would ask</h3><ol class="qs">${c.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>`;
-    }
-    if (c.gaps && c.gaps.length) {
-      h += `<h3>Why it matters</h3><ul class="gaps">${c.gaps.map((g) =>
-        `<li><span class="phrase">“${esc(g.phrase)}”</span><div class="missing">${esc(g.why_it_matters)}</div></li>`).join("")}</ul>`;
-    }
-    $("claude").innerHTML = h + `<p class="fine">Claude's clarity estimate: ${esc(c.clarity)}/100</p>`;
   } catch (e) {
-    $("claude").innerHTML = `<h3>Claude's feedback</h3><p class="err">${esc(e.message)}</p>`;
-  } finally {
-    $("askClaude").disabled = false;
+    if (mine === ask) $("status").innerHTML = `<span class="err">${esc(cap(e.message))}</span>`;
+    throw e;
+  } finally { if (mine === ask) $("go").disabled = false; }
+}
+const check = (extra = {}) => {
+  const message = $("msg").value.trim();
+  if (!message) { $("status").textContent = "Write your reasons and a conclusion first."; $("msg").focus(); return; }
+  return run({ message, ...extra }).catch(() => {});
+};
+/** The reading as it stands: with edits, without doubted reasons, with granted assumptions. */
+function argument(edit) {
+  const r = now.r, strip = ({ tree, ...s }) => s;
+  const premises = [...r.premises.filter((p) => !p.granted), ...now.granted].map(strip);
+  const a = { atoms: r.atoms, premises, conclusions: r.checks.map((c) => strip(c.conclusion)), candidates: r.candidates.map(strip), informal_flaws: r.informal_flaws, unused: r.unused };
+  if (edit) edit(a);
+  return a;
+}
+const recheck = (edit) => run({ argument: argument(edit) }, { off: now.off, granted: now.granted, pick: now.pick });
+
+// ---- the answer ----
+function counts(c) {
+  const r = now.r, ids = c.relevant.length ? c.relevant : r.atoms.map((a) => a.id).slice(0, 10);
+  const used = r.premises.map((p, i) => ({ p, i })).filter(({ p }) => ids.some((id) => p.formula.match(new RegExp(`(?<![A-Z0-9_])${id}(?![A-Z0-9_])`))));
+  const groups = used.map(({ p }) => p.tree);
+  orb.names = Object.fromEntries(r.atoms.map((a) => [a.id, a]));
+  now.order = used.map(({ i }) => i);
+  return orb.show(ids, groups, c.conclusion.tree, { counter: c.counterexample });
+}
+function tell(c, k) {
+  const things = (n) => n === 1 ? "1 way" : `${n.toLocaleString()} ways`;
+  if (c.verdict === "premises contradict") return "Nothing is left lit. <b>No possible world fits everything you said.</b>";
+  if (k.total === null) return c.verdict === "follows" ? "<b>No world fits your reasons and breaks your conclusion.</b>" : "<b>The white patch fits everything you said, and you're wrong there.</b>";
+  const fit = `Of ${things(k.total)} things could be, ${k.left} fit${k.left === 1 ? "s" : ""} what you said. `;
+  if (!k.wrong) return fit + `<b>You're right in ${k.left === 1 ? "it" : k.left === 2 ? "both" : "all of them"}.</b>`;
+  if (k.wrong === k.left) return fit + `<b>You're wrong in ${k.left === 1 ? "it" : "every one"}.</b>`;
+  return fit + `<b>In the white ${k.wrong === 1 ? "one" : k.wrong}, you're wrong.</b>`;
+}
+function because(s) {
+  if (s.do === "suppose") return s.opposite ? "Suppose the opposite, and see what breaks." : /^x /.test(s.text) ? "x can be anyone or anything this is true of." : "Take any case where this is true.";
+  if (s.do === "case") return "Look at this case.";
+  const rule = `“${esc(s.rule)}”${s.note ? ` (${esc(s.note)})` : ""}`;
+  if (s.do === "given") return s.kind === "background" ? `That's what the words mean.` : s.rule.toLowerCase() === s.text.toLowerCase() ? (s.kind === "assumed" ? "You granted this." : "You said so.") : `From ${rule}`;
+  return (s.because.length ? `Because ${esc(s.because.join(" and "))}, and ` : "From ") + (s.kind === "background" ? esc(s.rule) : rule);
+}
+function why(c) {
+  if (c.verdict === "does not follow") {
+    const w = c.relevant.map((id) => [now.r.atoms.find((a) => a.id === id), c.counterexample[id]]).slice(0, 10);
+    return `<div class="block"><h3>Picture this instead</h3><p class="hint">Everything you said is still true here, and your conclusion isn't.</p>
+      <ul class="world">${w.map(([a, v]) => `<li class="${v ? "on" : "off"}"><span>${v ? "True" : "False"}</span>${esc(cap(a.text))}</li>`).join("")}</ul></div>`;
+  }
+  if (!c.steps.length) {
+    if (c.verdict === "premises contradict") return `<div class="block"><h3>These can't all be true</h3><ul class="world">${c.relies_on.map((i) => `<li>${esc(cap(now.r.premises[i].text))}</li>`).join("")}</ul><p class="hint" style="margin-top:14px">From a contradiction you could conclude anything, so this proves nothing. Doubt one of them and check again.</p></div>`;
+    return `<div class="block"><h3>Why</h3><p class="hint">The reasoning takes too many cases to write out, but every one was checked.</p></div>`;
+  }
+  const last = c.steps.length - 1;
+  return `<div class="block"><h3>${c.verdict === "contradicted" ? "Why it can't be" : "Why it holds"}</h3><ol class="steps">` + c.steps.map((s, i) => {
+    const h = hue(1 - (last ? i / last : 1) * .9).join(",");
+    return `<li class="${s.do}${i === last ? " last" : ""}" style="--dot:rgb(${h})"><p class="t">${esc(cap(s.do === "suppose" ? "Suppose " + s.text : s.text))}${/[.!?]$/.test(s.text) ? "" : "."}</p><p class="w">${because(s)}${/[.!?”]$/.test(because(s)) ? "" : "."}</p></li>`;
+  }).join("") + `</ol></div>`;
+}
+function missing(c, ci) {
+  if (!c.assumption_sets.length) return "";
+  return `<div class="block"><h3>What you left unsaid</h3><p class="hint">It would follow if this were also true. Is it?</p>` + c.assumption_sets.map((g, k) =>
+    (k ? `<p class="or">or</p>` : "") + `<div class="grant"><p>${g.map((s) => esc(cap(s.text))).join("<br>and ")}</p><button class="btn" type="button" data-grant="${ci},${k}">Grant it</button></div>`).join("") + `</div>`;
+}
+function flaws(c) {
+  const named = c.flaws.filter((f) => FLAW[f.type] !== null);
+  const soft = now.r.informal_flaws || [];
+  let h = "";
+  if (named.length) h += `<div class="block"><h3>${c.verdict === "follows" ? "Still, notice this" : "The slip"}</h3>` + named.map((f) => `<div class="flaw"><b>${esc(FLAW[f.type] || cap(f.type))}</b><p>${esc(f.message)}</p></div>`).join("") + `</div>`;
+  if (soft.length) h += `<div class="block"><h3>Worth questioning</h3><p class="hint">Spotted in the wording, not proven.</p>` + soft.map((f) => `<div class="flaw"><b>${esc(cap(f.type || "Unclear"))}</b><p>${esc(f.problem)}</p></div>`).join("") + `</div>`;
+  return h;
+}
+function row(p, i, c) {
+  const off = p.offIndex !== undefined;
+  const tag = p.kind === "background" ? "True by what the words mean" : p.kind === "assumed" ? "Granted" : p.note ? cap(p.note) : "";
+  return `<li class="${off ? "off" : ""}" ${off ? "" : `data-hover="${i}"`}><span class="s">${esc(cap(p.text))}</span>
+    <button class="sw" type="button" role="switch" aria-checked="${!off}" aria-label="Accept: ${esc(p.text)}" data-${off ? "back" : "doubt"}="${off ? p.offIndex : i}"></button>
+    ${tag ? `<span class="n">${esc(tag)}</span>` : ""}${off ? "" : `<button class="formula" type="button" data-edit="p${i}" aria-label="Fix how this was read: ${esc(p.formula)}">${esc(p.formula)}</button>`}</li>`;
+}
+function reading(c, ci) {
+  const r = now.r;
+  return `<div class="block"><h3>How unsaid read you</h3><p class="hint">Switch off anything you doubt. If a formula is wrong, click it and fix it.</p>
+    <ul class="said">${r.premises.map((p, i) => row(p, i, c)).join("")}${now.off.map((p, i) => row({ ...p, offIndex: i }, -1, c)).join("")}
+      <li><span class="s concl">So ${esc(c.conclusion.text)}</span><span></span><button class="formula" type="button" data-edit="c${ci}" aria-label="Fix how the conclusion was read">${esc(c.conclusion.formula)}</button></li></ul>
+    ${r.unused?.length ? `<p class="hint" style="margin-top:14px">Not used: ${r.unused.map((u) => `“${esc(u)}”`).join(", ")}. It's about someone, but not about anyone you named.</p>` : ""}
+    <dl class="key">${r.atoms.filter((a) => c.relevant.includes(a.id)).map((a) => `<dt>${esc(a.id)}</dt><dd>${esc(a.text)}</dd>`).join("")}</dl>
+    <p class="hint" style="margin-top:12px">→ if, then &nbsp; ∧ and &nbsp; ∨ or &nbsp; ¬ not</p></div>`;
+}
+function render() {
+  const r = now.r, el = $("answer");
+  el.hidden = false; el.classList.remove("stale");
+  if (!r.checks.length) {
+    const seen = new Set(), parts = r.premises.filter((p) => p.kind === "stated" && !seen.has(p.source) && seen.add(p.source));
+    $("say").textContent = "";
+    el.innerHTML = `<h2>Which part is your conclusion?</h2><p class="claim">Nothing here says what follows from what. Pick the line you want to prove, or add “so” before it.</p>
+      <div class="picks" style="margin-top:28px">${parts.map((p) => `<button type="button" data-conclude="${p.source}">${esc(cap(p.text))}</button>`).join("")}</div>`;
+  } else {
+    const c = r.checks[now.pick], given = now.granted.length && c.verdict === "follows";
+    el.innerHTML = (r.checks.length > 1 ? `<div class="picks" role="group" aria-label="Conclusions">${r.checks.map((x, i) => `<button type="button" aria-pressed="${i === now.pick}" data-pick="${i}">${esc(cap(x.conclusion.text))}</button>`).join("")}</div>` : "") +
+      `<h2 class="verdict">${given ? "Now it follows." : VERDICT[c.verdict]}</h2><p class="claim">“${esc(cap(c.conclusion.text))}”${given ? `, as long as ${now.granted.map((g) => esc(g.text)).join(" and ")}.` : ""}</p>
+      <div class="cols"><div>${why(c)}${missing(c, now.pick)}${flaws(c)}</div>
+        <div>${reading(c, now.pick)}<div class="block" id="lean"></div></div></div>
+      <div class="tools"><button class="btn" type="button" data-link>Copy a link to this</button></div>`;
+    $("say").innerHTML = `<strong>${given ? "Now it follows." : VERDICT[c.verdict]}</strong>` + tell(c, counts(c));
+    lean();
   }
 }
-$("askClaude").addEventListener("click", askClaude);
+function lean() {
+  const el = $("lean"); if (!el || !now?.r.lean) return;
+  const l = now.r.lean_result, open = el.querySelector("details")?.open;
+  const line = l ? (l.ok ? `<span class="ok">Lean checked this and agrees.</span>` : `<span class="err">Lean didn't accept this:</span> ${esc(l.output)}`)
+    : engine.name === "server" ? "Install Lean 4 and unsaid will run this for you." : `Paste it into <a href="https://live.lean-lang.org">live.lean-lang.org</a> to check it independently.`;
+  el.innerHTML = `<details ${open ? "open" : ""}><summary><span>Proof in Lean${l?.ok ? ` <span class="ok">verified</span>` : ""}</span></summary><div class="in">${line}<pre>${esc(now.r.lean)}</pre><button class="btn" type="button" data-copylean style="margin-top:12px">Copy the proof</button></div></details>`;
+}
+const flash = (b, text) => { const was = b.textContent; b.textContent = text; setTimeout(() => { b.textContent = was; }, 1400); };
+
+$("answer").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset, r = now.r;
+  if (d.pick) { now.pick = +d.pick; render(); }
+  else if (d.conclude) check({ conclude: +d.conclude });
+  else if (d.grant) {
+    const [ci, k] = d.grant.split(",").map(Number), set = r.checks[ci].assumption_sets[k];
+    now.granted = [...now.granted, ...set.map((s) => ({ ...s, kind: "assumed", granted: true }))];
+    r.premises.forEach((p) => { if (p.kind === "assumed") p.granted = true; });
+    recheck().then(() => $("answer").scrollIntoView({ block: "start" })).catch(() => {});
+  } else if (d.doubt !== undefined) {
+    const p = r.premises[+d.doubt], group = r.premises.filter((x) => x === p || (p.source >= 0 && x.source === p.source && x.kind === p.kind));
+    if (p.kind === "assumed") now.granted = now.granted.filter((g) => g.formula !== p.formula);
+    else now.off = [...now.off, ...group];
+    recheck((a) => { a.premises = a.premises.filter((x) => !group.some((g) => g.formula === x.formula && g.text === x.text)); }).catch(() => {});
+  } else if (d.back !== undefined) {
+    const p = now.off[+d.back], group = now.off.filter((x) => x === p || (p.source >= 0 && x.source === p.source));
+    now.off = now.off.filter((x) => !group.includes(x));
+    recheck((a) => { a.premises.unshift(...group.map(({ tree, ...s }) => s)); }).catch(() => {});
+  } else if (d.edit) {
+    const li = b.closest("li"), isC = d.edit[0] === "c", i = +d.edit.slice(1), s = isC ? r.checks[i].conclusion : r.premises[i];
+    b.outerHTML = `<form class="fedit"><input value="${esc(s.formula)}" aria-label="Formula" spellcheck="false" autocapitalize="characters"><button class="btn">Use this</button><span class="err" role="alert"></span></form>`;
+    const f = li.querySelector("form"), input = f.querySelector("input"); input.focus(); input.select();
+    input.addEventListener("keydown", (ev) => { if (ev.key === "Escape") render(); });
+    f.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const formula = input.value.trim().toUpperCase();
+      recheck((a) => { if (isC) a.conclusions[i].formula = formula; else { const t = a.premises.find((x) => x.formula === s.formula && x.text === s.text); t.formula = formula; } })
+        .catch((err) => { $("status").textContent = ""; f.querySelector(".err").textContent = `${cap(err.message)}. Use the letters below with -> & | ~ and brackets.`; });
+    });
+  } else if (d.link !== undefined) {
+    const url = location.href.split("#")[0] + "#a=" + encodeURIComponent($("msg").value.trim());
+    navigator.clipboard.writeText(url).then(() => flash(b, "Link copied"));
+  } else if (d.copylean !== undefined) navigator.clipboard.writeText(r.lean).then(() => flash(b, "Copied"));
+});
+for (const [on, off] of [["pointerover", "pointerout"], ["focusin", "focusout"]]) {
+  $("answer").addEventListener(on, (e) => { const li = e.target.closest("[data-hover]"); if (li && now?.order) orb.focus = now.order.indexOf(+li.dataset.hover); });
+  $("answer").addEventListener(off, () => { orb.focus = -1; });
+}
+
+// ---- input ----
+const grow = () => { const m = $("msg"); m.style.height = "auto"; m.style.height = Math.min(420, m.scrollHeight) + "px"; };
+$("msg").addEventListener("input", () => { grow(); $("answer").classList.add("stale"); $("status").textContent = ""; });
+$("msg").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); check(); } });
+$("form").addEventListener("submit", (e) => { e.preventDefault(); check(); });
+$("askClaude").addEventListener("click", () => { $("status").textContent = "Claude is reading…"; check({ claude: true, spoken }); });
+const load = (text) => { $("msg").value = text; grow(); return check(); };
+
+$("traplist").innerHTML = TRAPS.map(([q, r], i) => `<button class="trap" type="button" data-i="${i}"><span class="q">${esc(q)}</span><span class="r">${esc(r)}</span><span class="c">Check it</span></button>`).join("");
+$("traplist").addEventListener("click", (e) => { const b = e.target.closest(".trap"); if (b) { scrollTo({ top: 0 }); load(TRAPS[+b.dataset.i][0]); } });
+$("tally").innerHTML = Array.from({ length: 204 }, (_, i) => i < 19 ? `<i class="r" style="--c:rgb(${hue(i / 18).join(",")})"></i>` : i < 21 ? `<i class="w"></i>` : "<i></i>").join("");
+
+// ---- how it works ----
+{
+  const R = ["atom", "R"], S = ["atom", "S"], W = ["atom", "W"], rules = [["imp", R, W], W];
+  const set = (k) => { document.querySelectorAll(".beat").forEach((b) => b.classList.toggle("on", +b.dataset.beat === k));
+    orb2.show(["R", "S", "W"], rules.slice(0, Math.min(k, 2)), R, { judge: k === 3, beat: 0 }); };
+  let at = -1;
+  const pickBeat = () => { let best = 0, d = 1e9; document.querySelectorAll(".beat").forEach((b) => { const q = b.getBoundingClientRect(), x = Math.abs(q.top + q.height / 2 - innerHeight / 2); if (x < d) { d = x; best = +b.dataset.beat; } });
+    if (best !== at) set(at = best); };
+  addEventListener("scroll", pickBeat, { passive: true }); pickBeat();
+}
+
+addEventListener("scroll", () => document.querySelector(".nav").classList.toggle("down", scrollY > 40), { passive: true });
 
 // ---- speech ----
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, listening = false, base = "", finalText = "";
+let rec = null, listening = false, spoken = false;
+if (!Recognition) $("mic").hidden = true;
+else $("mic").addEventListener("click", () => {
+  if (listening) { rec.stop(); return; }
+  rec = new Recognition(); rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || "en-US";
+  let final = "";
+  rec.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) final += t.trim() + ". "; else interim += t; }
+    $("msg").value = (final + interim).trim(); grow(); $("answer").classList.add("stale");
+  };
+  rec.onerror = (e) => { $("status").textContent = { "not-allowed": "The microphone is blocked. Allow it in your browser's site settings.", "no-speech": "Didn't hear anything. Try again closer to the mic.", "audio-capture": "No microphone found." }[e.error] || "Speech stopped. Try again, or type it."; };
+  rec.onend = () => { listening = false; $("mic").setAttribute("aria-pressed", false); $("micLabel").textContent = "Speak"; if (final.trim()) { spoken = true; check(); } };
+  listening = true; $("mic").setAttribute("aria-pressed", true); $("micLabel").textContent = "Stop"; $("status").textContent = "Listening. Pause between sentences."; rec.start();
+});
 
-function setListening(on) {
-  listening = on;
-  $("mic").setAttribute("aria-pressed", on);
-  $("micLabel").textContent = on ? "Stop" : "Speak";
-}
-
-if (!Recognition) {
-  $("mic").disabled = true;
-  $("status").textContent = "Speech input isn't available in this browser. Try Chrome, Edge or Safari.";
-} else {
-  $("mic").addEventListener("click", () => {
-    if (listening) { rec.stop(); return; }
-    rec = new Recognition();
-    rec.continuous = true;
-    rec.interimResults = true;
-    rec.lang = navigator.language || "en-US";
-    base = $("msg").value.trim();
-    if (examples().includes(base)) base = "";  // speaking replaces a sample, but adds to your own text
-    finalText = "";
-    rec.onresult = (e) => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) finalText += t; else interim += t;
-      }
-      $("msg").value = [base, (finalText + interim).trim()].filter(Boolean).join(" ");
-      schedule();
-    };
-    rec.onerror = (e) => {
-      const msg = { "not-allowed": "Microphone access was blocked. Allow it in your browser's site settings.",
-                    "service-not-allowed": "Microphone access was blocked. Allow it in your browser's site settings.",
-                    "no-speech": "Didn't hear anything. Try again a little closer to the mic.",
-                    "audio-capture": "No microphone was found.",
-                    "network": "Speech recognition needs an internet connection in this browser." }[e.error];
-      $("status").textContent = msg || `Speech recognition stopped (${e.error}).`;
-    };
-    rec.onend = () => {
-      setListening(false);
-      if (finalText.trim()) {
-        state.spoken = true;
-        $("status").textContent = "Got it.";
-        schedule();
-        askClaude();
-      }
-    };
-    $("status").textContent = "Listening… press Stop when you're done.";
-    setListening(true);
-    rec.start();
-  });
-}
+// ---- start ----
+const shared = () => { const m = location.hash.match(/^#a=(.+)/); try { return m && decodeURIComponent(m[1]).slice(0, 5000); } catch { return null; } };
+addEventListener("hashchange", () => { const text = shared(); if (text) { scrollTo({ top: 0 }); load(text); } });
+load(shared() || FIRST);
 </script>
 </body>
 </html>

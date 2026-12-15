@@ -1,9 +1,8 @@
 """Build the static GitHub Pages site into _site/.
 
-The site's root is the landing page from site/. The analyzer lives under app/:
-it is the same page `unsaid serve` uses. With no server behind it, it loads the
-analyzer's Python files from app/py/unsaid/ and runs them in the browser with
-Pyodide.
+The site is the same page `unsaid serve` uses. With no server behind it, it loads
+the checker's Python files from py/unsaid/ and runs them in the browser with
+Pyodide. app/ (the address before the page moved to the root) redirects there.
 
     python scripts/build_site.py [out_dir]
 """
@@ -17,16 +16,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # Only what the in-browser engine imports: no server, CLI or Claude code.
-PY_FILES = ["__init__.py", "detectors.py", "analyze.py", "api.py", "logic.py", "argument.py"]
-
-
-SITE_FILES = ["index.html", "style.css", "main.js"]
+PY_FILES = ["__init__.py", "detectors.py", "analyze.py", "api.py", "words.py", "logic.py", "explain.py",
+            "argument.py"]
+REDIRECT = """<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>unsaid</title>
+<script>location.replace("../" + location.hash)</script>
+<meta http-equiv="refresh" content="0; url=../"><a href="../">unsaid has moved here</a></html>
+"""
 
 
 def build(out: Path) -> Path:
     if out.exists():
         shutil.rmtree(out)
-    root, out = out, out / "app"
     (out / "py" / "unsaid").mkdir(parents=True)
     digest = hashlib.sha256()
     for f in PY_FILES:
@@ -42,12 +42,10 @@ def build(out: Path) -> Path:
         raise SystemExit("build_site: BUILD marker missing from index.html")
     page = page.replace(marker, f'const BUILD = "{digest.hexdigest()[:12]}";')
     (out / "index.html").write_text(page, encoding="utf-8")
-    # The landing page at the root, with the logo as its icon.
-    for f in SITE_FILES:
-        shutil.copy(ROOT / "site" / f, root / f)
-    shutil.copy(ROOT / "unsaid" / "web" / "favicon.svg", root / "favicon.svg")
-    (root / ".nojekyll").touch()
-    return root
+    (out / "app").mkdir()
+    (out / "app" / "index.html").write_text(REDIRECT, encoding="utf-8")
+    (out / ".nojekyll").touch()
+    return out
 
 
 if __name__ == "__main__":

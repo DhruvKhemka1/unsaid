@@ -49,23 +49,31 @@ class Api:
         raise ApiError(404, "not found")
 
     def _logic(self, message: str, context: str, setting: str, data: dict) -> dict:
-        """Turn the message into true/false statements and check every conclusion."""
+        """Read the message as an argument and check every conclusion.
+
+        ``argument`` re-checks an edited reading (a corrected formula, a doubted
+        premise, a granted assumption) instead of reading the message again.
+        ``conclude`` says which clause is the conclusion. ``lean: false`` skips Lean.
+        """
         import sys
 
-        from .logic import FormulaError, check, run_lean
-        if not message.strip():
-            raise ApiError(400, "no message given")
-        if data.get("claude"):
-            from .llm import extract_argument_with_claude
-            arg = self._call_claude(extract_argument_with_claude, message, context, setting, data)
-        else:
-            from .argument import extract
-            arg = extract(message)
+        from .logic import FormulaError, argument_from_dict, check, run_lean
         try:
+            if isinstance(data.get("argument"), dict):
+                arg = argument_from_dict(data["argument"])
+            elif not message.strip():
+                raise ApiError(400, "no message given")
+            elif data.get("claude"):
+                from .llm import extract_argument_with_claude
+                arg = self._call_claude(extract_argument_with_claude, message, context, setting, data)
+            else:
+                from .argument import extract
+                which = data.get("conclude")
+                arg = extract(message, conclude=which if isinstance(which, int) else None)
             report = check(arg)
         except FormulaError as e:
             raise ApiError(422, str(e)) from e
-        if sys.platform != "emscripten" and report.checks:  # no Lean inside a browser
+        if sys.platform != "emscripten" and report.checks and data.get("lean", True):  # no Lean inside a browser
             report.lean_result = run_lean(report.lean)
         return report.to_dict()
 
